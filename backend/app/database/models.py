@@ -1,26 +1,39 @@
-# =============================================================================
-# app/models/chat.py
-# 聊天系统 ORM 模型：User → ChatSession → ChatMessage
-# 依赖：SQLAlchemy 2.x + PostgreSQL（psycopg）
-# =============================================================================
-
 import uuid
-from sqlalchemy import (
-  Column, # 列定义
-  String, # VARCHAR(n)
-  Text, # 无长度上限文本
-  DateTime, # 时间戳
-  Date, # 纯日期，生日用
-  ForeignKey, # 外键约束
-  BigInteger, # BigInt, 消息表自主增长键
-  Index, # 显式索引
-  CheckConstraint, # 取消约束
-)
-from sqlalchemy.dialects.postgresql import UUID  # PostgreSQL 原生 UUID 类型
-from sqlalchemy.orm import relationship          # ORM 导航关系
-from sqlalchemy.sql import func                  # SQL 函数（now() 等）
-from app.database.postgres import Base           # 上文定义的 DeclarativeBase
+from datetime import datetime
 
-# =============================================================================
-# 1. User 表
-# =============================================================================
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, Uuid, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.postgres import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    sessions: Mapped[list["ChatSession"]] = relationship(back_populates="user")
+
+
+class ChatSession(Base):
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200), default="新会话")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    user: Mapped[User] = relationship(back_populates="sessions")
+    messages: Mapped[list["ChatMessage"]] = relationship(back_populates="session")
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_sessions.id"), index=True)
+    role: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    session: Mapped[ChatSession] = relationship(back_populates="messages")
