@@ -1,0 +1,110 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from langchain_core.messages import AIMessage, HumanMessage
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.database.models import ChatMessage, ChatSession, User
+from app.database.checkpoint import checkpoint_store
+from app.database.postgres import get_db
+from app.services.rag import answer_question, create_chat_model, retrieve
+from app.services.sessions import create_session, delete_session, list_events, list_messages, list_sessions, rename_session
+from app.services.vector_store import create_vector_store
+
+router = APIRouter(prefix="/api/chat", tags=["chat"])
+
+
+class NewSession(BaseModel):
+    title: str = Field(default="新会话", min_length=1, max_length=200)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+
+
+class SessionTitle(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+def session_info(session: ChatSession):
+    return {"id": str(session.id), "title": session.title, "created_at": session.created_at}
+
+
+def find_session(db: Session, user_id: UUID, session_id: UUID) -> ChatSession:
+    session = db.get(ChatSession, session_id)
+    if session is None or session.user_id != user_id or session.deleted_at is not None:
+        raise HTTPException(404, "会话不存在")
+    return session
+
+
+@router.post("/sessions")
+def new_session(body: NewSession, user: User = Depends(get_current_user),
+                db: Session = Depends(get_db)):
+    return session_info(create_session(db, user.id, body.title))
+
+
+@router.get("/sessions")
+def sessions(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [session_info(item) for item in list_sessions(db, user.id)]
+
+
+@router.get("/events")
+def events(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [{"session_id": str(item.session_id), "title": item.title, "action": item.action,
+             "created_at": item.created_at} for item in list_events(db, user.id)]
+
+
+@router.delete("/sessions/{session_id}")
+def remove_session(session_id: UUID, user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)):
+    if not delete_session(db, user.id, session_id):
+        raise HTTPException(404, "会话不存在")
+    return {"deleted": True}
+
+
+@router.patch("/sessions/{session_id}")
+def update_title(session_id: UUID, body: SessionTitle, user: User = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
+    session = rename_session(db, user.id, session_id, body.title)
+    if session is None:
+        raise HTTPException(404, "会话不存在")
+    return session_info(session)
+
+
+@router.get("/sessions/{session_id}/messages")
+def messages(session_id: UUID, user: User = Depends(get_current_user),
+             db: Session = Depends(get_db)):
+    find_session(db, user.id, session_id)
+    return [{"role": m.role, "content": m.content, "created_at": m.created_at,
+             "sources": m.sources or []}
+            for m in list_messages(db, user.id, session_id)]
+
+
+@router.post("/sessions/{session_id}/ask")
+def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user),
+        db: Session = Depends(get_db)):
+    session = db.scalar(select(ChatSession).where(
+        ChatSession.id == session_id, ChatSession.user_id == user.id,
+        ChatSession.deleted_at.is_(None),
+    ).with_for_update())
+    if session is None:
+        raise HTTPException(404, "会话不存在")
+    previous = list_messages(db, user.id, session_id)
+    history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
+    try:
+        docs = retrieve(create_vector_store(), body.question, user.id)
+        with checkpoint_store() as saver:
+            answer = answer_question(create_chat_model(), body.question, history, docs,
+                                     checkpointer=saver, thread_id=str(session_id))
+    except Exception as exc:
+        raise HTTPException(503, "检索或模型服务暂不可用") from exc
+    db.add_all([
+        ChatMessage(session_id=session_id, role="user", content=body.question),
+        ChatMessage(session_id=session_id, role="assistant", content=answer,
+                    sources=[doc.metadata for doc in docs]),
+    ])
+    db.commit()
+    return {"answer": answer, "sources": [doc.metadata for doc in docs]}

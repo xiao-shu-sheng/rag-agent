@@ -6,13 +6,13 @@
 
 | 模块 | 当前状态 |
 | --- | --- |
-| 后端 | 已有依赖声明、锁文件、包结构；`main.py` 为空，尚无接口服务。 |
-| 数据库 | 已有 PostgreSQL 引擎、会话工厂和检查点连接池的初稿；模型文件只有导入，尚无表定义或迁移。 |
-| Redis | 已有客户端和连通检查初稿，尚未接入应用生命周期。 |
-| 前端 | 目录为空，尚无 Vue 项目。 |
-| 会话与问答 | 尚无注册登录、会话接口、消息持久化、检索或 Agent 执行实现。 |
+| 后端 | 已有 FastAPI 健康接口、QQ 邮箱验证码和完整注册、登录、刷新、退出、当前用户接口。 |
+| 数据库 | 已有用户、会话、消息和文档模型及 `001` 至 `003` 迁移；用户邮箱和手机号具有唯一约束。 |
+| Redis | 已用于保存五分钟验证码和刷新令牌哈希，验证码校验使用原子脚本。 |
+| 前端 | 已有 Vue 3 注册、登录和账户页面，接入路由守卫、Pinia 和 Axios 自动刷新。 |
+| 会话与问答 | 已有会话数据服务，尚未提供会话 HTTP 接口、检索或 Agent 执行实现。 |
 | 知识库 | 已声明相关依赖，尚无切分、向量化和检索流程；需确认菜谱文件是否已提供。 |
-| 测试 | 未发现测试用例或可运行的端到端流程。 |
+| 测试 | 后端有 35 项测试，前端有 3 项令牌拦截器测试和生产构建检查。 |
 
 ## 技术与模块划分
 
@@ -38,4 +38,151 @@
 - 已执行 `python -m unittest discover -s tests`，2 项测试通过。测试检查返回值和路由注册，尚未进行真实 HTTP 请求或数据库集成测试。
 - 下一步完成数据模型、迁移及检查点连接池，再实现会话接口。
 
-阶段整体尚未完成验收。前端命令待初始化后补充。每次任务完成后记录修改文件、测试结果及剩余工作。
+### 第二次开发记录
+
+- 完成用户、会话和消息 ORM 模型，新增 `backend/migrations/001_initial.sql` 初始建表脚本及 `backend/app/database/checkpoint.py` 检查点连接上下文。
+- 新增 `backend/tests/test_models.py`，验证模型映射和外键。检查点目前使用单连接上下文，连接池可在并发需求明确后引入。
+- 在空 PostgreSQL 数据库上，使用 `psql` 连接目标数据库并执行 `psql -f migrations/001_initial.sql`。脚本仅供首次执行，尚无版本追踪或自动迁移机制。
+- 检查点首次部署需通过 `checkpoint_store()` 获取实例并调用 `setup()` 创建其表。
+- 后端目录下运行 `uv run python -m unittest discover -s tests`，3 项测试通过，检查点模块导入成功。尚未连接 PostgreSQL 验证建表和检查点读写。
+- 下一步实现注册、登录、会话创建与列表、消息查询，并补充接口测试。
+
+### 第三次开发记录
+
+- 新增 `backend/app/services/sessions.py`，提供会话创建、列表和消息查询的数据服务。
+- 新增 `backend/tests/test_sessions.py`，使用内存 SQLite 验证会话创建和列表查询。
+- 运行 `uv run python -m unittest discover -s tests`，4 项测试通过。PostgreSQL 集成尚未验证。
+- 当前服务尚未接入 HTTP 路由。注册、登录和认证相关工作尚未完成，不能作为完整用户接口使用。
+
+### 第四次开发记录
+
+- 根据新增需求，提前建立文档数据层。默认文档和用户上传文档均保存到 PostgreSQL，包含原始内容、来源、名称和可选来源地址。上传文档记录用户 ID。
+- 新增 `backend/app/database/documents.py`、`backend/migrations/002_documents.sql` 和 `backend/app/services/documents.py`。查阅记录单独保存，支持按用户查询上传记录和查阅历史。
+- 新增 `backend/tests/test_documents.py`，调整模型测试以允许新增表。运行 `uv run python -m unittest discover -s tests`，5 项测试通过，使用内存 SQLite。
+- 在已执行初始脚本的 PostgreSQL 数据库上执行 `psql -f migrations/002_documents.sql`。尚未进行 PostgreSQL 集成测试。
+- 后续实现默认地址导入、上传接口、查阅事件接入、分页列表和 Web 页面，再接入文档切片及向量存储。当前尚未实现文件上传、地址读取或页面。
+
+### 第五次开发记录
+
+- 完成注册、登录和双令牌认证。注册提交邮箱、手机号、密码和验证码；邮箱与手机号分别唯一。登录使用邮箱或手机号加密码，并校验登录验证码。
+- 验证码为 6 位数字，保存在 Redis，5 分钟过期，最多错误 5 次。当前没有短信或邮件通道，获取验证码的接口会把验证码返回给调用方。
+- 密码使用 Argon2id 单向哈希保存。登录成功签发 15 分钟访问令牌（JWT）和 7 天刷新令牌；刷新令牌只保存哈希，使用时轮换，旧令牌立即失效。
+- 修改用户模型和 `backend/migrations/003_user_contacts.sql`。新增 `backend/app/security/`、`backend/app/services/auth.py`、`backend/app/api/auth.py`。认证接口前缀为 `/api/auth`。
+- 当前 PostgreSQL 业务库原先没有表，已依次执行 `001_initial.sql`、`002_documents.sql` 和 `003_user_contacts.sql`。Redis 需可连接，验证码和刷新令牌依赖它。
+- 后端目录运行 `uv run python -m unittest discover -s tests`，12 项测试通过。测试使用内存 SQLite 和内存验证码存储，不连接 PostgreSQL 或 Redis。
+- 下一步把会话接口接到当前用户，并实现会话与聊天页面。
+
+### 第六次开发记录
+
+- 完成 Vue 3 Web 认证页面：`/register` 支持邮箱、手机号、密码、确认密码和验证码注册；`/login` 支持邮箱或手机号加密码和验证码登录；`/account` 展示当前用户并支持退出。
+- 获取验证码后，页面显示 6 位数字、五分钟有效倒计时和 60 秒重发倒计时。修改账号或联系方式会清除旧验证码，避免误用与其他账号绑定的验证码。
+- 前端使用 Pinia 保存用户状态，Axios 自动携带访问令牌。访问令牌过期时，多个并发 401 请求共享一次刷新请求，成功后重放原请求；刷新失败后清除本地会话并返回登录页。
+- 后端将 Redis 验证码的错误计数、有效期检查和成功消费合并为原子 Lua 操作，避免并发重复消费同一验证码。
+- 新增 `backend/tests/test_auth_api.py`，以真实 FastAPI 路由和内存数据库、内存缓存覆盖注册、两种登录方式、当前用户、刷新轮换、退出、重复联系方式和无效令牌。
+- 新增 `frontend/tests/auth-interceptors.test.js`，验证并发刷新、刷新失败清理和认证接口不触发刷新。前端测试使用 Node.js 内置测试运行器，未增加测试依赖。
+- 后端 `uv run python -m unittest discover -s tests` 共 16 项测试通过；前端 `npm test` 共 3 项测试通过，`npm run build` 构建通过。构建仅有全量引入 Element Plus 的包体积提示。
+- 已核对实际 PostgreSQL 用户表包含 `email`、`phone` 字段；Redis 连通检查和原子验证码消费检查通过。未在正式业务库中写入测试用户。
+
+### 认证功能运行方法
+
+1. 在 `backend` 目录复制 `.env.example` 为 `.env`，配置 PostgreSQL、Redis、至少 32 个字符的随机 `JWT_SECRET` 和 QQ SMTP，再运行 `uv sync` 和 `uv run uvicorn app.main:app --reload`。
+2. 对新数据库依次执行 `migrations/001_initial.sql`、`002_documents.sql`、`003_user_contacts.sql`。已有数据库只需执行尚未执行的迁移。
+3. 在 `frontend` 目录运行 `npm install` 和 `npm run dev`。Vite 默认将 `/api` 代理到 `http://localhost:8000`，可通过 `VITE_API_PROXY_TARGET` 修改。
+4. 访问 `http://localhost:5173/register` 注册，再登录进入账户中心。前端测试运行 `npm test`，生产构建运行 `npm run build`。
+
+验证码由后端生成并通过 QQ 邮箱发送，接口和 Web 页面不再返回或展示明文验证码。注册时发送到用户填写的邮箱；登录时无论使用邮箱还是手机号，都发送到数据库中该用户绑定的邮箱。
+
+阶段整体尚未完成验收，会话接口、聊天页面和 RAG 问答仍待接入。每次任务完成后记录修改文件、测试结果及剩余工作。
+
+### 默认文档导入开发记录
+
+- 新增 `backend/app/services/default_documents.py`，将本地 UTF-8 Markdown 保存到数据库。相同来源地址重复导入时返回已有记录，不覆盖内容。
+- 新增 `backend/tests/test_default_documents.py`。在 backend 下运行 `uv run python -m unittest discover -s tests`，17 项测试通过。
+- 尚未提供命令行入口、远程地址下载和向量化；并发导入的去重尚未由数据库唯一约束保证。
+
+### 多格式解析开发记录
+
+- 新增 `backend/app/services/document_parser.py`，统一返回带页码或工作表名称的文本片段。
+- 支持 UTF-8 Markdown、TXT、PDF 文本、DOCX、XLSX，以及 PNG、JPEG、WebP 图片 OCR。DOC、XLS 通过 LibreOffice 的 `soffice` 命令转换后解析。
+- `pyproject.toml` 和 `uv.lock` 增加解析依赖。图片 OCR 需要系统安装 Tesseract 和中文简体、英文语言包。旧版 Office 转换需要 `soffice` 在 PATH 中。
+- PDF 扫描件目前不会自动 OCR，Excel 公式读取缓存值。解析结果尚未接入上传接口或向量索引。
+- 新增 `backend/tests/test_document_parser.py`。运行 `uv run python -m unittest discover -s tests`，20 项测试通过。OCR 使用模拟结果，未验证本机 Tesseract 和 LibreOffice。
+
+### 文档索引开发记录
+
+- 新增 `backend/app/services/document_index.py`，按 400/80 切片，记录文档 ID、位置和来源，并使用固定片段 ID 写入 Chroma。
+- 新增 `backend/app/services/vector_store.py` 和环境配置模板项，使用 Ollama BGE-M3 创建向量存储。
+- 新增 `backend/app/services/ingestion.py`，串联数据库保存与索引。索引失败时保留原文，异常包含文档 ID，便于后续重试。
+- 新增索引及入库测试。运行 `uv run python -m unittest discover -s tests`，23 项通过。向量存储使用模拟对象，尚未验证真实 Ollama 和 Chroma。
+- 下一步接入文档上传及导入接口、检索和页面。当前入库与索引不是跨存储原子事务，尚无持久化索引状态。
+
+### 文档管理页面与接口
+
+- 新增 `backend/app/api/documents.py` 并在应用中注册，提供上传索引、上传列表、默认文档列表、下载和查阅历史接口。
+- 新增 `frontend/src/views/DocumentsView.vue`，在账户中心提供文档管理入口，并更新前端路由。
+- 上传大小上限暂设为 20 MB。索引失败会保留原文，当前页面尚无重试按钮。
+- 新增 `backend/tests/test_document_api.py`。后端 24 项测试通过，前端 3 项测试及生产构建通过。接口测试使用 SQLite，未验证真实上传到 Ollama、Chroma 的全流程。
+- 下一步完善索引状态与重试、默认文档导入入口，以及检索问答。
+
+### 索引状态与重试
+
+- 文档模型新增 `index_status` 和 `chunk_count`。执行 `migrations/004_document_index_status.sql` 为已有数据库增加字段，旧记录默认待索引。
+- 入库服务记录处理、成功和失败状态。新增上传文档重试接口 `POST /api/documents/{id}/retry`。
+- 文档管理页面显示状态和片段数，支持重试待索引及失败的上传文档。
+- 后端 25 项测试通过，前端构建通过。实际 PostgreSQL 迁移及 Ollama 索引仍需集成验证。进程中断可能留下处理中状态，尚未实现后台恢复。
+
+### RAG 问答与会话页面
+
+- 新增 `backend/app/services/rag.py`，使用 Chroma 检索最多 3 个片段，通过 LangGraph 调用 DeepSeek 生成带来源编号的回答。
+- 新增 `backend/app/api/chat.py`，提供会话创建、列表、消息查询和问答接口。问答成功后将双方消息写入数据库。
+- 新增 `frontend/src/views/ChatView.vue`，账户中心可进入知识库问答页面。
+- 在 backend 的 `.env` 配置 `DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL`，确保 Ollama 和已索引文档可用。访问 `/chat` 创建会话并提问。
+- 后端 26 项测试、前端 3 项测试和构建通过。模型和向量检索测试使用模拟对象，尚未验证真实服务调用。
+- 当前会话上下文从聊天消息表读取。LangGraph PostgreSQL Checkpoint 尚未接入此问答流程，来源信息目前只在本次回答中展示，刷新后不保留。
+
+### 检查点与来源持久化
+
+- 问答图使用会话 UUID 作为 thread_id，连接 PostgreSQL Checkpoint。旧会话首次调用时从消息表加载历史。
+- 聊天消息新增 sources 字段，历史接口和页面可展示已保存的来源。
+- 对已有数据库执行 `psql -f migrations/005_message_sources.sql`，随后在 backend 下运行 `uv run python -m app.init_checkpoints` 初始化检查点表。
+- 运行 `uv run python -m unittest discover -s tests`，27 项测试通过。检查点连续对话使用内存实现验证，尚未进行真实 PostgreSQL 联调。
+- 检查点写入和聊天表提交各自执行，数据库提交失败时可能出现历史不一致，后续需要恢复与并发处理。
+
+### 会话删除与操作记录
+
+- 会话创建和删除时写入 `session_events`，记录用户、会话 ID、标题、操作及时间。删除采用软删除，历史操作记录保留。
+- 新增删除会话接口和 `GET /api/chat/events`，页面支持创建多个会话、删除当前会话和查看个人操作记录。
+- 执行 `psql -f migrations/006_session_events.sql`。迁移会为已有会话补充创建记录，历史删除记录无法追溯。
+- 修改会话模型、服务、聊天接口和 `frontend/src/views/ChatView.vue`，新增迁移并扩展会话测试。
+- 后端 28 项测试通过，前端构建通过。真实 PostgreSQL 迁移尚未验证。软删除保留聊天内容和检查点。
+
+### 会话恢复与并发写入
+
+- 修改 `backend/app/services/rag.py`，每次问答使用已提交聊天记录重建图状态，避免上次检查点成功而聊天表提交失败时重复带入未提交消息。
+- 修改 `backend/app/api/chat.py`，问答期间锁定对应会话行，PostgreSQL 下同一会话的并发请求会顺序处理。模型调用期间会持有数据库事务和连接。
+- 扩展 `backend/tests/test_rag.py`，覆盖连续问答和丢弃未提交检查点内容。
+- 后端 29 项测试通过。尚未使用真实 PostgreSQL 验证锁等待、超时和故障恢复。
+
+### 聊天接口集成测试
+
+- 新增 backend/tests/test_chat_api.py，覆盖会话创建、连续问答、历史来源、删除和操作记录。
+- 消息主键增加 SQLite 兼容映射，PostgreSQL 仍使用 bigint。
+- 运行 uv run python -m unittest discover -s tests，30 项测试通过。测试使用 SQLite、内存检查点和模拟模型，真实外部服务尚未验证。
+
+### 功能核对与补充
+
+- 已补充会话改名、上传文档删除及默认文档导入命令。文档删除保留数据库原文与查阅记录，并删除向量。
+- 新增迁移 007_document_deletion.sql 和 docs/RUNNING.md 启动测试说明。
+- 后端 31 项测试通过，前端 3 项测试和构建通过。真实外部服务联调尚未完成。
+- 尚未实现 SSE、工具调用过程展示、多知识库切换、Docker 部署和多实例运行。Redis 检索缓存、请求限流及独立并发控制也尚未实现。
+- 默认菜谱文件在项目根目录和 backend/output 指定位置均未找到，需提供实际文件后导入。
+
+### QQ 邮箱验证码发送
+
+- 新增 `backend/app/services/mail.py`，使用 Python 标准库发送注册和登录验证码邮件。默认通过 `QQ_SMTP_PORT=465` 使用 SMTP SSL，其他端口使用 STARTTLS。
+- 配置新增 `QQ_EMAIL`、`QQ_EMAIL_AUTH_CODE`、`QQ_SMTP_HOST`、`QQ_SMTP_PORT`，均已加入 `backend/.env.example`。授权码只从环境变量读取，不写入代码或接口响应。
+- 注册验证码发送到规范化后的用户输入邮箱；登录服务查询账号后返回用户绑定邮箱作为内部收件地址。手机号登录也发送到绑定邮箱。
+- 获取验证码接口现在只返回发送提示和有效秒数，不再返回 `code`。前端显示查收邮件提示和有效倒计时，邮件请求超时时间调整为 20 秒。
+- SMTP 连接、鉴权和发送异常统一转换为 502“验证码邮件发送失败，请稍后重试”，不向客户端暴露 SMTP 异常或授权码。
+- 新增 `backend/tests/test_mail.py` 并扩展认证接口测试，覆盖 SSL、STARTTLS、邮件内容、注册收件人、邮箱及手机号登录的绑定收件人、发送失败和响应不包含验证码。
+- 后端全量 35 项测试通过，前端 3 项测试和生产构建通过。实际 `.env` 中四项 QQ SMTP 配置加载成功；自动测试使用模拟 SMTP，未向真实邮箱发送测试邮件。

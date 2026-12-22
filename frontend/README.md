@@ -1,0 +1,33 @@
+# RAG Agent 前端
+
+基于 Vue 3、Vite、Pinia、Vue Router、Axios 和 Element Plus 的认证页面。
+
+## 启动
+
+先按照 `../backend/.env.example` 配置并启动 FastAPI、PostgreSQL 和 Redis，再运行：
+
+```powershell
+npm install
+npm run dev
+```
+
+访问 `http://localhost:5173`。开发服务器将 `/api` 代理到 `http://localhost:8000`；需要修改时复制 `.env.example` 为 `.env.local` 并调整 `VITE_API_PROXY_TARGET`。
+
+生产部署时需由同一站点反向代理 `/api` 到 FastAPI，或根据部署域名另行配置跨域策略。
+
+## 页面
+
+- `/register`：邮箱、手机号、密码和验证码注册，邮箱与手机号均不可重复。
+- `/login`：邮箱或手机号加密码、验证码登录。
+- `/account`：当前用户信息、令牌自动续期和退出登录。
+
+验证码由后端生成并通过 QQ 邮箱发送，五分钟内有效，60 秒后可重新获取。注册时发送到当前填写的邮箱；登录时发送到账号绑定的邮箱。接口和页面不会返回或展示明文验证码，修改邮箱或手机号会清空已获取的验证码状态。
+
+## 检查
+
+```powershell
+npm test
+npm run build
+```
+
+测试覆盖并发 401 共用一次刷新、刷新成功重放请求、刷新失败清理会话，以及登录等公开认证接口不触发刷新。

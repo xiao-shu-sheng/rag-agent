@@ -1,0 +1,104 @@
+from uuid import UUID
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.database.documents import Document
+from app.database.models import User
+from app.database.postgres import get_db
+from app.services.documents import list_reads, list_uploads, record_read
+from app.services.ingestion import IndexingError, ingest_document, reindex_document
+from app.services.vector_store import create_vector_store
+
+router = APIRouter(prefix="/api/documents", tags=["documents"])
+
+
+def document_info(document: Document) -> dict[str, str | int]:
+    return {"id": str(document.id), "name": document.name, "source": document.source,
+            "created_at": document.created_at.isoformat(), "index_status": document.index_status,
+            "chunk_count": document.chunk_count}
+
+
+@router.get("/defaults")
+def defaults(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    documents = db.scalars(select(Document).where(Document.source == "default", Document.deleted_at.is_(None))
+                           .order_by(Document.created_at.desc(), Document.id))
+    return [document_info(item) for item in documents]
+
+
+@router.get("/uploads")
+def uploads(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [document_info(item) for item in list_uploads(db, user.id)]
+
+
+@router.get("/history")
+def history(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [{"document_id": str(item.document_id), "read_at": item.read_at.isoformat()}
+            for item in list_reads(db, user.id)]
+
+
+@router.post("/upload")
+def upload(file: UploadFile = File(...), user: User = Depends(get_current_user),
+           db: Session = Depends(get_db)):
+    from pathlib import Path
+
+    name = Path(file.filename or "").name
+    if Path(name).suffix.lower() not in {
+        ".md", ".txt", ".pdf", ".doc", ".docx", ".xls", ".xlsx",
+        ".png", ".jpg", ".jpeg", ".webp",
+    }:
+        raise HTTPException(400, "不支持的文件格式")
+    content = file.file.read(20 * 1024 * 1024 + 1)
+    if not content or len(content) > 20 * 1024 * 1024:
+        raise HTTPException(400, "文件为空或超过 20 MB")
+    try:
+        document, count = ingest_document(
+            db, create_vector_store(), source="upload", owner_id=user.id,
+            name=name, media_type=file.content_type or "application/octet-stream", content=content,
+        )
+    except IndexingError as exc:
+        raise HTTPException(422, {"message": "文档已保存，索引失败",
+                                  "document_id": str(exc.document_id)}) from exc
+    return {**document_info(document), "chunks": count}
+
+
+@router.post("/{document_id}/retry")
+def retry(document_id: UUID, user: User = Depends(get_current_user),
+          db: Session = Depends(get_db)):
+    document = db.get(Document, document_id)
+    if document is None or document.deleted_at or document.source != "upload" or document.owner_id != user.id:
+        raise HTTPException(404, "文档不存在")
+    try:
+        reindex_document(db, document, create_vector_store())
+    except IndexingError as exc:
+        raise HTTPException(422, "索引失败，请检查解析和模型服务") from exc
+    return document_info(document)
+
+
+@router.delete("/{document_id}")
+def delete_document(document_id: UUID, user: User = Depends(get_current_user),
+                    db: Session = Depends(get_db)):
+    document = db.get(Document, document_id)
+    if document is None or document.deleted_at or document.source != "upload" or document.owner_id != user.id:
+        raise HTTPException(404, "文档不存在")
+    try:
+        create_vector_store().delete(where={"document_id": str(document.id)})
+    except Exception as exc:
+        raise HTTPException(503, "删除索引失败，请重试") from exc
+    document.deleted_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"deleted": True}
+
+
+@router.get("/{document_id}")
+def read_document(document_id: UUID, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    document = db.get(Document, document_id)
+    if document is None or document.deleted_at or (document.source != "default" and document.owner_id != user.id):
+        raise HTTPException(404, "文档不存在")
+    record_read(db, user.id, document.id)
+    return Response(content=document.content, media_type="application/octet-stream")
