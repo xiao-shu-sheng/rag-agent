@@ -14,7 +14,9 @@ class Base(DeclarativeBase):
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().postgres_uri, pool_pre_ping=True)
+    uri = get_settings().postgres_uri
+    options = {"connect_timeout": 5} if uri.startswith("postgresql") else {}
+    return create_engine(uri, pool_pre_ping=True, connect_args=options)
 
 
 @lru_cache

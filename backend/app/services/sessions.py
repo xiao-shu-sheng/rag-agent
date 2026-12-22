@@ -39,9 +39,13 @@ def delete_session(db: Session, user_id: UUID, session_id: UUID) -> bool:
     return True
 
 
-def list_events(db: Session, user_id: UUID) -> list[SessionEvent]:
-    return list(db.scalars(select(SessionEvent).where(SessionEvent.user_id == user_id)
-                           .order_by(SessionEvent.created_at.desc(), SessionEvent.id)))
+def list_events(db: Session, user_id: UUID, keyword: str = "", action: str = "") -> list[SessionEvent]:
+    query = select(SessionEvent).where(SessionEvent.user_id == user_id)
+    if keyword.strip():
+        query = query.where(SessionEvent.title.icontains(keyword.strip(), autoescape=True))
+    if action:
+        query = query.where(SessionEvent.action == action)
+    return list(db.scalars(query.order_by(SessionEvent.created_at.desc(), SessionEvent.id)))
 
 
 def rename_session(db: Session, user_id: UUID, session_id: UUID, title: str) -> ChatSession | None:

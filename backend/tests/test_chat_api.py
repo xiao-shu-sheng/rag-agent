@@ -51,4 +51,10 @@ class ChatApiTests(unittest.TestCase):
                 self.assertEqual(client.delete(url).status_code, 200)
                 self.assertEqual(client.get(url + "/messages").status_code, 404)
                 self.assertEqual(len(client.get("/api/chat/events").json()), 2)
+                self.assertEqual(len(client.get("/api/chat/events", params={
+                    "keyword": "新标题", "action": "delete",
+                }).json()), 1)
+                self.assertEqual(client.get("/api/chat/events", params={
+                    "keyword": "不存在",
+                }).json(), [])
         engine.dispose()

@@ -52,7 +52,7 @@ npm ci
 npm run dev
 ```
 
-打开 http://localhost:5173 。在账户中心进入文档管理或知识库问答。后端存活接口为 http://localhost:8000/health 。
+打开 http://localhost:5173 。在账户中心进入文档管理或知识库问答。后端存活接口为 http://localhost:8000/health ，数据库与迁移就绪接口为 http://localhost:8000/ready 。如果 `/ready` 返回 503，应先检查数据库连接和未执行的迁移，再使用业务接口。
 
 ## 导入默认文档
 

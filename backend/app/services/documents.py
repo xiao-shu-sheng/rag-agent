@@ -32,10 +32,15 @@ def record_read(db: Session, user_id: UUID, document_id: UUID) -> DocumentRead:
     return record
 
 
-def list_uploads(db: Session, user_id: UUID) -> list[Document]:
-    return list(db.scalars(select(Document).where(
+def list_uploads(db: Session, user_id: UUID, keyword: str = "", status: str = "") -> list[Document]:
+    query = select(Document).where(
         Document.owner_id == user_id, Document.source == "upload", Document.deleted_at.is_(None),
-    ).order_by(Document.created_at.desc(), Document.id)))
+    )
+    if keyword.strip():
+        query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
+    if status:
+        query = query.where(Document.index_status == status)
+    return list(db.scalars(query.order_by(Document.created_at.desc(), Document.id)))
 
 
 def list_reads(db: Session, user_id: UUID) -> list[DocumentRead]:

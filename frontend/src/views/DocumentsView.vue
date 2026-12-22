@@ -1,22 +1,36 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
+import SearchBar from "../components/SearchBar.vue";
+const props = defineProps({ mode: { type: String, default: "uploads" } });
 
 const uploads = ref([]);
 const defaults = ref([]);
 const history = ref([]);
 const file = ref(null);
 const busy = ref(false);
+const filters = ref({});
+const statusFields = [{ key: "status", label: "索引状态", options: [
+  { value: "pending", label: "待索引" }, { value: "processing", label: "处理中" },
+  { value: "ready", label: "已完成" }, { value: "failed", label: "失败" },
+] }];
+
+function search(values) {
+  filters.value = values;
+  refresh();
+}
+function reset() {
+  filters.value = {};
+  refresh();
+}
 
 async function refresh() {
   try {
-    const [a, b, c] = await Promise.all([
-      api.get("/documents/uploads"), api.get("/documents/history"), api.get("/documents/defaults"),
-    ]);
-    uploads.value = a.data;
-    history.value = b.data;
-    defaults.value = c.data;
+    const { data } = await api.get(`/documents/${props.mode}`, { params: filters.value });
+    if (props.mode === "uploads") uploads.value = data;
+    if (props.mode === "history") history.value = data;
+    if (props.mode === "defaults") defaults.value = data;
   } catch {
     ElMessage.error("加载文档记录失败");
   }
@@ -75,20 +89,23 @@ async function retry(id) {
     await refresh();
   }
 }
-onMounted(refresh);
+watch(() => props.mode, () => { filters.value = {}; refresh(); }, { immediate: true });
 </script>
 
 <template>
   <main class="account-container">
-    <router-link to="/account">返回账户中心</router-link>
-    <h1>文档管理</h1>
-    <el-card>
+    <h1>{{ { uploads: "上传文档", defaults: "默认文档", history: "文档查阅记录" }[mode] }}</h1>
+    <el-card v-if="mode === 'uploads'">
       <input type="file" accept=".md,.txt,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
              @change="file = $event.target.files[0] || null" />
       <el-button type="primary" :disabled="!file" :loading="busy" @click="submit">上传并索引</el-button>
     </el-card>
+    <SearchBar :key="mode" :placeholder="mode === 'history' ? '搜索文档名称' : '搜索文件名'"
+               :fields="mode === 'history' ? [] : statusFields" @search="search" @reset="reset" />
+    <template v-if="mode === 'uploads'">
     <h2>我的上传</h2>
-    <el-table :data="uploads">
+    <el-empty v-if="!uploads.length" description="暂无上传记录" />
+    <el-table v-else :data="uploads">
       <el-table-column prop="name" label="文件名" />
       <el-table-column prop="created_at" label="上传时间" />
       <el-table-column label="索引状态">
@@ -104,8 +121,11 @@ onMounted(refresh);
         </template>
       </el-table-column>
     </el-table>
+    </template>
+    <template v-if="mode === 'defaults'">
     <h2>默认文档</h2>
-    <el-table :data="defaults">
+    <el-empty v-if="!defaults.length" description="暂无默认文档" />
+    <el-table v-else :data="defaults">
       <el-table-column prop="name" label="文件名" />
       <el-table-column label="索引状态">
         <template #default="{ row }">{{ statusLabels[row.index_status] || row.index_status }}</template>
@@ -116,15 +136,21 @@ onMounted(refresh);
         </template>
       </el-table-column>
     </el-table>
+    </template>
+    <template v-if="mode === 'history'">
     <h2>查阅记录</h2>
-    <el-table :data="history">
-      <el-table-column prop="document_id" label="文档 ID" />
+    <el-empty v-if="!history.length" description="暂无查阅记录" />
+    <el-table v-else :data="history">
+      <el-table-column prop="name" label="文档名称" />
       <el-table-column prop="read_at" label="查阅时间" />
       <el-table-column label="操作">
         <template #default="{ row }">
-          <el-button @click="download(row.document_id)">下载</el-button>
+          <el-button :disabled="row.deleted" @click="download(row.document_id, row.name)">
+            {{ row.deleted ? "已删除" : "下载" }}
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
+    </template>
   </main>
 </template>

@@ -54,6 +54,9 @@ class DocumentApiTests(unittest.TestCase):
             app.dependency_overrides[get_current_user] = lambda: user
             with TestClient(app) as client:
                 self.assertEqual(client.get("/api/documents/defaults").status_code, 200)
+                self.assertEqual(len(client.get("/api/documents/defaults", params={"keyword": "a.txt"}).json()), 1)
+                self.assertEqual(client.get("/api/documents/defaults", params={"keyword": "missing"}).json(), [])
                 self.assertEqual(client.get(f"/api/documents/{document.id}").content, b"hello")
                 self.assertEqual(len(client.get("/api/documents/history").json()), 1)
+                self.assertEqual(client.get("/api/documents/history", params={"keyword": "missing"}).json(), [])
         engine.dispose()

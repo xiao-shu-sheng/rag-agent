@@ -1,13 +1,13 @@
 from uuid import UUID
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.database.documents import Document
+from app.database.documents import Document, DocumentRead
 from app.database.models import User
 from app.database.postgres import get_db
 from app.services.documents import list_reads, list_uploads, record_read
@@ -24,21 +24,35 @@ def document_info(document: Document) -> dict[str, str | int]:
 
 
 @router.get("/defaults")
-def defaults(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    documents = db.scalars(select(Document).where(Document.source == "default", Document.deleted_at.is_(None))
-                           .order_by(Document.created_at.desc(), Document.id))
+def defaults(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
+             user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    query = select(Document).where(Document.source == "default", Document.deleted_at.is_(None))
+    if keyword.strip():
+        query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
+    if status:
+        query = query.where(Document.index_status == status)
+    documents = db.scalars(query.order_by(Document.created_at.desc(), Document.id))
     return [document_info(item) for item in documents]
 
 
 @router.get("/uploads")
-def uploads(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [document_info(item) for item in list_uploads(db, user.id)]
+def uploads(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
+            user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return [document_info(item) for item in list_uploads(db, user.id, keyword, status)]
 
 
 @router.get("/history")
-def history(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [{"document_id": str(item.document_id), "read_at": item.read_at.isoformat()}
-            for item in list_reads(db, user.id)]
+def history(keyword: str = Query("", max_length=200), user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)):
+    query = (select(DocumentRead, Document.name, Document.deleted_at)
+                      .join(Document, Document.id == DocumentRead.document_id)
+                      .where(DocumentRead.user_id == user.id))
+    if keyword.strip():
+        query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
+    rows = db.execute(query.order_by(DocumentRead.read_at.desc(), DocumentRead.id))
+    return [{"document_id": str(item.document_id), "name": name,
+             "deleted": deleted_at is not None, "read_at": item.read_at.isoformat()}
+            for item, name, deleted_at in rows]
 
 
 @router.post("/upload")

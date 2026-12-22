@@ -7,13 +7,21 @@ import RegisterView from "../views/RegisterView.vue";
 import AccountView from "../views/AccountView.vue";
 import DocumentsView from "../views/DocumentsView.vue";
 import ChatView from "../views/ChatView.vue";
+import ProfileView from "../views/ProfileView.vue";
+import SessionEventsView from "../views/SessionEventsView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: "/", redirect: "/account" },
-    { path: "/documents", component: DocumentsView, meta: { requiresAuth: true } },
+    { path: "/documents", redirect: "/documents/uploads" },
+    ...["uploads", "defaults", "history"].map(mode => ({
+      path: `/documents/${mode}`, component: DocumentsView, props: { mode },
+      meta: { requiresAuth: true },
+    })),
+    { path: "/chat/events", component: SessionEventsView, meta: { requiresAuth: true } },
     { path: "/chat", component: ChatView, meta: { requiresAuth: true } },
+    { path: "/settings/profile", component: ProfileView, meta: { requiresAuth: true } },
     {
       path: "/login",
       name: "login",

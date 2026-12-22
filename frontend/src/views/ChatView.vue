@@ -8,14 +8,6 @@ const selected = ref("");
 const messages = ref([]);
 const question = ref("");
 const busy = ref(false);
-const events = ref([]);
-const showEvents = ref(false);
-
-async function loadEvents() {
-  try {
-    events.value = (await api.get("/chat/events")).data;
-  } catch { ElMessage.error("加载操作记录失败"); }
-}
 
 async function remove(id) {
   try {
@@ -29,7 +21,6 @@ async function remove(id) {
       messages.value = [];
       if (sessions.value.length) await selectSession(sessions.value[0].id);
     }
-    await loadEvents();
     ElMessage.success("会话已删除");
   } catch { ElMessage.error("删除会话失败"); }
 }
@@ -70,7 +61,6 @@ async function create() {
     sessions.value.unshift(data);
     selected.value = data.id;
     messages.value = [];
-    await loadEvents();
   } catch { ElMessage.error("创建会话失败"); }
 }
 async function ask() {
@@ -86,36 +76,61 @@ async function ask() {
   } catch { ElMessage.error("问答失败，请检查模型和向量服务"); }
   finally { busy.value = false; }
 }
-onMounted(() => { load(); loadEvents(); });
+onMounted(load);
 </script>
 
 <template>
-  <main class="account-container">
-    <router-link to="/account">返回账户中心</router-link>
-    <h1>知识库问答</h1>
-    <el-button :disabled="busy" @click="create">新建会话</el-button>
-    <el-button v-for="item in sessions" :key="item.id" :disabled="busy"
-               :type="selected === item.id ? 'primary' : 'default'"
-               @click="selectSession(item.id)">{{ item.title }}</el-button>
-    <el-button v-if="selected" :disabled="busy" type="danger" @click="remove(selected)">删除当前会话</el-button>
-    <el-button v-if="selected" :disabled="busy" @click="rename(selected)">修改标题</el-button>
-    <el-button @click="showEvents = !showEvents; loadEvents()">操作记录</el-button>
-    <el-table v-if="showEvents" :data="events">
-      <el-table-column prop="title" label="会话" />
-      <el-table-column label="操作">
-        <template #default="{ row }">{{ row.action === "create" ? "创建" : "删除" }}</template>
-      </el-table-column>
-      <el-table-column prop="created_at" label="时间" />
-    </el-table>
-    <el-card v-for="(message, i) in messages" :key="i" style="margin-top: 12px">
-      <strong>{{ message.role === "user" ? "你" : "助手" }}</strong>
-      <p style="white-space: pre-wrap">{{ message.content }}</p>
-      <small v-for="(source, n) in message.sources || []" :key="n">
-        [{{ n + 1 }}] {{ source.name }} · {{ source.location }}
-      </small>
-    </el-card>
-    <el-input v-model="question" type="textarea" :rows="3" placeholder="输入问题" />
-    <el-button type="primary" :loading="busy" :disabled="!selected || !question.trim()"
-               @click="ask">发送</el-button>
+  <main class="chat-layout">
+    <aside class="chat-sessions">
+      <el-button :disabled="busy" @click="create">＋ 新建会话</el-button>
+      <p v-if="!sessions.length">暂无会话</p>
+      <button v-for="item in sessions" :key="item.id" :disabled="busy"
+              :class="{ active: selected === item.id }" @click="selectSession(item.id)">
+        {{ item.title }}
+      </button>
+    </aside>
+    <section class="chat-main">
+      <header class="chat-toolbar">
+        <strong>{{ sessions.find(item => item.id === selected)?.title || "知识库问答" }}</strong>
+        <div v-if="selected">
+          <el-button :disabled="busy" @click="rename(selected)">修改标题</el-button>
+          <el-button :disabled="busy" @click="remove(selected)">删除</el-button>
+        </div>
+      </header>
+      <div class="chat-messages">
+        <h2 v-if="!messages.length" class="chat-welcome">有什么可以帮你？</h2>
+        <article v-for="(message, i) in messages" :key="i" class="message" :class="message.role">
+          <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
+          <p>{{ message.content }}</p>
+          <small v-for="(source, n) in message.sources || []" :key="n">
+            [{{ n + 1 }}] {{ source.name }} · {{ source.location }}
+          </small>
+        </article>
+      </div>
+      <div class="composer">
+        <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
+        <el-button type="primary" :loading="busy" :disabled="!selected || !question.trim()"
+                   @click="ask">发送</el-button>
+      </div>
+    </section>
   </main>
 </template>
+
+<style scoped>
+.chat-layout { display: flex; min-height: 70vh; gap: 16px; }
+.chat-sessions { width: 170px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.chat-sessions button { border: 0; border-radius: 8px; padding: 10px; text-align: left; cursor: pointer; }
+.chat-sessions button.active { background: var(--brand-soft); color: var(--brand); }
+.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: white; border-radius: 14px; }
+.chat-toolbar { padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--line); }
+.chat-messages { flex: 1; padding: 24px; }
+.chat-welcome { text-align: center; margin: 12vh 0 24px; }
+.message, .composer { max-width: 760px; margin: 0 auto 18px; }
+.message { padding: 16px; border-radius: 16px; }
+.message.user { background: var(--brand-soft); }
+.message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.message small { display: block; color: var(--muted); }
+.composer { width: calc(100% - 32px); padding: 12px; border: 1px solid var(--line); border-radius: 18px;
+  position: sticky; bottom: 12px; background: white; text-align: right; }
+</style>

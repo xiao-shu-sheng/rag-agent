@@ -1,13 +1,13 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.database.models import ChatMessage, ChatSession, User
+from app.database.models import ChatMessage, ChatSession, SessionEvent, User
 from app.database.checkpoint import checkpoint_store
 from app.database.postgres import get_db
 from app.services.rag import answer_question, create_chat_model, retrieve
@@ -52,9 +52,10 @@ def sessions(user: User = Depends(get_current_user), db: Session = Depends(get_d
 
 
 @router.get("/events")
-def events(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def events(keyword: str = Query("", max_length=200), action: str = Query("", max_length=20),
+           user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return [{"session_id": str(item.session_id), "title": item.title, "action": item.action,
-             "created_at": item.created_at} for item in list_events(db, user.id)]
+             "created_at": item.created_at} for item in list_events(db, user.id, keyword, action)]
 
 
 @router.delete("/sessions/{session_id}")
