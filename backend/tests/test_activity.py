@@ -88,6 +88,11 @@ class ActivityTests(unittest.TestCase):
                 stats = client.get("/api/activity/statistics").json()
                 self.assertEqual(stats["pages"], [{"page": "/chat", "duration_ms": 1200}])
                 now = datetime.now(timezone.utc)
+                old = client.get("/api/activity/statistics", params={
+                    "start": (now - timedelta(days=3)).isoformat(),
+                    "end": (now - timedelta(days=2)).isoformat(),
+                }).json()
+                self.assertEqual(old["pages"], [])
                 response = client.post("/api/activity/reports", json={
                     "start": (now - timedelta(days=1)).isoformat(),
                     "end": (now + timedelta(days=1)).isoformat(),
