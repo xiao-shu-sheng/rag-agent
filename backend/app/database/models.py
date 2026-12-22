@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Integer, String, Text, Uuid, func
+from sqlalchemy import JSON, BigInteger, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.postgres import Base
@@ -15,6 +15,12 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     phone: Mapped[str] = mapped_column(String(20), unique=True)
     password_hash: Mapped[str] = mapped_column(Text)
+    nickname: Mapped[str | None] = mapped_column(String(50))
+    hobbies: Mapped[str | None] = mapped_column(String(500))
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    bio: Mapped[str | None] = mapped_column(Text)
+    avatar_content: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    avatar_media_type: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     sessions: Mapped[list["ChatSession"]] = relationship(back_populates="user")
 

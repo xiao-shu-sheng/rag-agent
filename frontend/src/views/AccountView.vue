@@ -1,89 +1,91 @@
 <script setup>
-import { useRouter } from "vue-router";
+import { onMounted, onUnmounted, ref } from "vue";
 import { ElMessage } from "element-plus";
+import * as echarts from "echarts/core";
+import { BarChart, PieChart } from "echarts/charts";
+import { GridComponent, TooltipComponent, LegendComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import api from "../api/client";
+import { activityEnabled } from "../utils/activity";
+import TimeRangeSelect from "../components/TimeRangeSelect.vue";
+import { timeRange } from "../utils/time-range";
 
-import { useAuthStore } from "../stores/auth";
-import { getErrorMessage } from "../utils/errors";
-
-const auth = useAuthStore();
-const router = useRouter();
-
-async function refreshUser() {
+echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+const pageChart = ref(null);
+const tokenChart = ref(null);
+const totals = ref({ pages: [], input_tokens: 0, output_tokens: 0 });
+const loading = ref(true);
+const failed = ref(false);
+const range = ref("today");
+let disposed = false;
+const labels = {
+  "/account": "账户统计", "/chat": "知识库问答", "/chat/events": "会话操作记录",
+  "/documents/uploads": "上传文档", "/documents/defaults": "默认文档",
+  "/documents/history": "文档查阅", "/settings/profile": "个人信息", "/activity": "操作分析",
+};
+let charts = [];
+let observer;
+let request = 0;
+async function loadStats() {
+  const current = ++request;
+  loading.value = true;
+  failed.value = false;
   try {
-    await auth.fetchCurrentUser();
-    ElMessage.success("账户信息已更新");
-  } catch (error) {
-    ElMessage.error(getErrorMessage(error));
-  }
-}
-
-async function handleLogout() {
-  try {
-    await auth.logout();
-    ElMessage.success("已安全退出");
+    const { data } = await api.get("/activity/statistics", { params: timeRange(range.value) });
+    if (disposed || current !== request) return;
+    totals.value = data;
+    if (!charts.length) charts = [echarts.init(pageChart.value), echarts.init(tokenChart.value)];
+    const [pages, tokens] = charts;
+    pages.setOption({
+      tooltip: { trigger: "axis" }, grid: { containLabel: true, left: 12, right: 20 },
+      xAxis: { type: "value", name: "分钟" },
+      yAxis: { type: "category", data: totals.value.pages.map(p => labels[p.page] || p.page) },
+      series: [{ type: "bar", data: totals.value.pages.map(p => +(p.duration_ms / 60000).toFixed(2)),
+        itemStyle: { color: "#258367", borderRadius: 5 } }],
+    });
+    tokens.setOption({
+      tooltip: { trigger: "item" }, legend: { bottom: 0 },
+      series: [{ type: "pie", radius: ["42%", "70%"], data: [
+        { name: "输入 Token", value: totals.value.input_tokens },
+        { name: "输出 Token", value: totals.value.output_tokens },
+      ], color: ["#258367", "#79bda4"] }],
+    });
   } catch {
-    ElMessage.warning("本机登录状态已清除，但服务器注销请求未成功");
-  } finally {
-    auth.clearSession();
-    await router.replace({ name: "login" });
-  }
+    if (current === request) { failed.value = true; ElMessage.error("加载账户统计失败"); }
+  } finally { if (current === request) loading.value = false; }
 }
+onMounted(() => {
+  observer = new ResizeObserver(() => charts.forEach(chart => chart.resize()));
+  observer.observe(pageChart.value);
+  observer.observe(tokenChart.value);
+  loadStats();
+});
+onUnmounted(() => { disposed = true; observer?.disconnect(); charts.forEach(chart => chart.dispose()); });
 </script>
 
 <template>
-  <div class="account-page">
-    <header class="account-topbar">
-      <router-link class="brand" to="/account">
-        <span class="brand-mark">R</span>
-        <span>RAG Agent</span>
-      </router-link>
-      <el-button @click="handleLogout">退出登录</el-button>
-    </header>
-
-    <main class="account-container">
-      <section class="account-heading">
-        <p class="account-eyebrow">账户中心</p>
-        <h1>你好，欢迎回来</h1>
-        <p>你的账号已安全登录，可以在这里查看账户信息。</p>
-      </section>
-
-      <el-card class="account-card" shadow="never">
-        <template #header>
-          <div class="account-card-header">
-            <div>
-              <h2>基本信息</h2>
-              <p>注册时绑定的联系方式</p>
-            </div>
-            <span class="status-badge"><i></i> 已认证</span>
-          </div>
-        </template>
-
-        <el-skeleton v-if="auth.loading && !auth.user" :rows="3" animated />
-        <el-descriptions v-else-if="auth.user" :column="1" border>
-          <el-descriptions-item label="邮箱">{{ auth.user.email }}</el-descriptions-item>
-          <el-descriptions-item label="手机号">{{ auth.user.phone }}</el-descriptions-item>
-          <el-descriptions-item label="用户 ID">
-            <span class="user-id">{{ auth.user.id }}</span>
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <el-alert
-          class="security-alert"
-          title="登录保护已启用"
-          description="访问令牌过期后会自动续期，刷新令牌每次使用后都会轮换。退出登录会使当前刷新令牌立即失效。"
-          type="success"
-          :closable="false"
-          show-icon
-        />
-
-        <div class="account-actions">
-          <router-link to="/documents"><el-button>文档管理</el-button></router-link>
-          <router-link to="/chat"><el-button>知识库问答</el-button></router-link>
-          <el-button type="primary" :loading="auth.loading" @click="refreshUser">
-            刷新账户信息
-          </el-button>
-        </div>
+  <main class="account-container">
+    <h1>账户统计</h1>
+    <p>查看所选时间段的页面停留时长和模型 Token 用量。</p>
+    <TimeRangeSelect v-model="range" @change="loadStats" />
+    <el-alert v-if="!activityEnabled" title="页面停留统计需在操作分析中启用"
+              type="info" :closable="false" />
+    <el-alert v-if="failed" title="统计数据暂不可用，请稍后刷新页面" type="warning" :closable="false" />
+    <div class="stat-grid">
+      <el-card><h2>页面停留时长</h2>
+        <p v-if="!loading && !failed && !totals.pages.length">暂无时长记录</p>
+        <div ref="pageChart" class="chart"></div>
       </el-card>
-    </main>
-  </div>
+      <el-card><h2>模型 Token 用量</h2><div ref="tokenChart" class="chart"></div>
+        <p v-if="!loading && !failed && !totals.input_tokens && !totals.output_tokens">暂无 Token 用量记录</p>
+        <p>输入 {{ totals.input_tokens }} · 输出 {{ totals.output_tokens }}</p>
+      </el-card>
+    </div>
+  </main>
 </template>
+
+<style scoped>
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px; margin-top: 20px; }
+.chart { height: 300px; width: 100%; }
+</style>

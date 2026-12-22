@@ -13,6 +13,7 @@ from app.database.postgres import get_db
 from app.services.documents import list_reads, list_uploads, record_read
 from app.services.ingestion import IndexingError, ingest_document, reindex_document
 from app.services.vector_store import create_vector_store
+from app.services.time_range import time_bounds
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -25,8 +26,11 @@ def document_info(document: Document) -> dict[str, str | int]:
 
 @router.get("/defaults")
 def defaults(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
+             start: datetime | None = None, end: datetime | None = None,
              user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    query = select(Document).where(Document.source == "default", Document.deleted_at.is_(None))
+    start, end = time_bounds(start, end)
+    query = select(Document).where(Document.source == "default", Document.deleted_at.is_(None),
+                                   Document.created_at >= start, Document.created_at < end)
     if keyword.strip():
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     if status:
@@ -37,16 +41,21 @@ def defaults(keyword: str = Query("", max_length=200), status: str = Query("", m
 
 @router.get("/uploads")
 def uploads(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
+            start: datetime | None = None, end: datetime | None = None,
             user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return [document_info(item) for item in list_uploads(db, user.id, keyword, status)]
+    start, end = time_bounds(start, end)
+    return [document_info(item) for item in list_uploads(db, user.id, keyword, status, start, end)]
 
 
 @router.get("/history")
-def history(keyword: str = Query("", max_length=200), user: User = Depends(get_current_user),
+def history(keyword: str = Query("", max_length=200), start: datetime | None = None,
+            end: datetime | None = None, user: User = Depends(get_current_user),
             db: Session = Depends(get_db)):
+    start, end = time_bounds(start, end)
     query = (select(DocumentRead, Document.name, Document.deleted_at)
                       .join(Document, Document.id == DocumentRead.document_id)
-                      .where(DocumentRead.user_id == user.id))
+                      .where(DocumentRead.user_id == user.id, DocumentRead.read_at >= start,
+                             DocumentRead.read_at < end))
     if keyword.strip():
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     rows = db.execute(query.order_by(DocumentRead.read_at.desc(), DocumentRead.id))
@@ -55,7 +64,7 @@ def history(keyword: str = Query("", max_length=200), user: User = Depends(get_c
             for item, name, deleted_at in rows]
 
 
-@router.post("/upload")
+@router.post("", status_code=201)
 def upload(file: UploadFile = File(...), user: User = Depends(get_current_user),
            db: Session = Depends(get_db)):
     from pathlib import Path
@@ -80,7 +89,7 @@ def upload(file: UploadFile = File(...), user: User = Depends(get_current_user),
     return {**document_info(document), "chunks": count}
 
 
-@router.post("/{document_id}/retry")
+@router.put("/{document_id}/index")
 def retry(document_id: UUID, user: User = Depends(get_current_user),
           db: Session = Depends(get_db)):
     document = db.get(Document, document_id)
@@ -93,9 +102,9 @@ def retry(document_id: UUID, user: User = Depends(get_current_user),
     return document_info(document)
 
 
-@router.delete("/{document_id}")
+@router.delete("/{document_id}", status_code=204)
 def delete_document(document_id: UUID, user: User = Depends(get_current_user),
-                    db: Session = Depends(get_db)):
+                    db: Session = Depends(get_db)) -> None:
     document = db.get(Document, document_id)
     if document is None or document.deleted_at or document.source != "upload" or document.owner_id != user.id:
         raise HTTPException(404, "文档不存在")
@@ -105,7 +114,6 @@ def delete_document(document_id: UUID, user: User = Depends(get_current_user),
         raise HTTPException(503, "删除索引失败，请重试") from exc
     document.deleted_at = datetime.now(timezone.utc)
     db.commit()
-    return {"deleted": True}
 
 
 @router.get("/{document_id}")

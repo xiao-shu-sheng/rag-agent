@@ -11,7 +11,7 @@ const apiClient = axios.create({
 installAuthInterceptors(
   apiClient,
   async (refreshToken) => {
-    const { data } = await axios.post(`${baseURL}/auth/refresh`, {
+    const { data } = await axios.patch(`${baseURL}/auth/sessions/current`, {
       refresh_token: refreshToken,
     });
     return data;

@@ -100,7 +100,7 @@ test("authentication endpoints do not trigger a token refresh", async () => {
     () => assert.fail("login errors must not clear an existing session"),
   );
 
-  await assert.rejects(client.post("/auth/login", {}, { skipAuth: true }));
+  await assert.rejects(client.post("/auth/sessions", {}, { skipAuth: true }));
   assert.equal(refreshCount, 0);
   assert.equal(tokenStorage.getRefreshToken(), "refresh-token");
 });

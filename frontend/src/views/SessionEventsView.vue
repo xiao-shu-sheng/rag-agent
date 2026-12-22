@@ -3,12 +3,13 @@ import { onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import api from "../api/client";
 import SearchBar from "../components/SearchBar.vue";
+import { timeRange } from "../utils/time-range";
 const events = ref([]);
 const fields = [{ key: "action", label: "操作类型", options: [
   { value: "create", label: "创建" }, { value: "delete", label: "删除" },
 ] }];
 async function load(params = {}) {
-  try { events.value = (await api.get("/chat/events", { params })).data; }
+  try { events.value = (await api.get("/chat/events", { params: { ...timeRange(), ...params } })).data; }
   catch { ElMessage.error("加载操作记录失败"); }
 }
 onMounted(() => load());

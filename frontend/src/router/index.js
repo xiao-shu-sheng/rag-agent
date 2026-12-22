@@ -4,11 +4,11 @@ import { pinia } from "../stores";
 import { useAuthStore } from "../stores/auth";
 import LoginView from "../views/LoginView.vue";
 import RegisterView from "../views/RegisterView.vue";
-import AccountView from "../views/AccountView.vue";
 import DocumentsView from "../views/DocumentsView.vue";
 import ChatView from "../views/ChatView.vue";
 import ProfileView from "../views/ProfileView.vue";
 import SessionEventsView from "../views/SessionEventsView.vue";
+import ActivityView from "../views/ActivityView.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -22,6 +22,7 @@ const router = createRouter({
     { path: "/chat/events", component: SessionEventsView, meta: { requiresAuth: true } },
     { path: "/chat", component: ChatView, meta: { requiresAuth: true } },
     { path: "/settings/profile", component: ProfileView, meta: { requiresAuth: true } },
+    { path: "/activity", component: ActivityView, meta: { requiresAuth: true } },
     {
       path: "/login",
       name: "login",
@@ -37,7 +38,7 @@ const router = createRouter({
     {
       path: "/account",
       name: "account",
-      component: AccountView,
+      component: () => import("../views/AccountView.vue"),
       meta: { requiresAuth: true },
     },
     { path: "/:pathMatch(.*)*", redirect: "/" },

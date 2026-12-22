@@ -180,8 +180,17 @@ def find_account(db: Session, kind: str, account: str) -> User | None:
     return find_user_by_phone(db, account)
 
 
-def public_user(user: User) -> dict[str, UUID | str]:
-    return {"id": user.id, "email": user.email, "phone": user.phone}
+def public_user(user: User) -> dict[str, object]:
+    return {
+        "id": user.id,
+        "email": user.email,
+        "phone": user.phone,
+        "nickname": user.nickname,
+        "hobbies": user.hobbies,
+        "birth_date": user.birth_date,
+        "bio": user.bio,
+        "has_avatar": user.avatar_media_type is not None,
+    }
 
 
 def _issue_code(store: CodeStore, secret: str, key: str, ttl_seconds: int) -> str:

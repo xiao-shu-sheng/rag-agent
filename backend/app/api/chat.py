@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from langchain_core.messages import AIMessage, HumanMessage
@@ -13,6 +14,8 @@ from app.database.postgres import get_db
 from app.services.rag import answer_question, create_chat_model, retrieve
 from app.services.sessions import create_session, delete_session, list_events, list_messages, list_sessions, rename_session
 from app.services.vector_store import create_vector_store
+from app.services.usage import save_usage
+from app.services.time_range import time_bounds
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -40,7 +43,7 @@ def find_session(db: Session, user_id: UUID, session_id: UUID) -> ChatSession:
     return session
 
 
-@router.post("/sessions")
+@router.post("/sessions", status_code=201)
 def new_session(body: NewSession, user: User = Depends(get_current_user),
                 db: Session = Depends(get_db)):
     return session_info(create_session(db, user.id, body.title))
@@ -53,17 +56,18 @@ def sessions(user: User = Depends(get_current_user), db: Session = Depends(get_d
 
 @router.get("/events")
 def events(keyword: str = Query("", max_length=200), action: str = Query("", max_length=20),
+           start: datetime | None = None, end: datetime | None = None,
            user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    start, end = time_bounds(start, end)
     return [{"session_id": str(item.session_id), "title": item.title, "action": item.action,
-             "created_at": item.created_at} for item in list_events(db, user.id, keyword, action)]
+             "created_at": item.created_at} for item in list_events(db, user.id, keyword, action, start, end)]
 
 
-@router.delete("/sessions/{session_id}")
+@router.delete("/sessions/{session_id}", status_code=204)
 def remove_session(session_id: UUID, user: User = Depends(get_current_user),
-                   db: Session = Depends(get_db)):
+                   db: Session = Depends(get_db)) -> None:
     if not delete_session(db, user.id, session_id):
         raise HTTPException(404, "会话不存在")
-    return {"deleted": True}
 
 
 @router.patch("/sessions/{session_id}")
@@ -84,7 +88,7 @@ def messages(session_id: UUID, user: User = Depends(get_current_user),
             for m in list_messages(db, user.id, session_id)]
 
 
-@router.post("/sessions/{session_id}/ask")
+@router.post("/sessions/{session_id}/messages", status_code=201)
 def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user),
         db: Session = Depends(get_db)):
     session = db.scalar(select(ChatSession).where(
@@ -99,7 +103,8 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
         docs = retrieve(create_vector_store(), body.question, user.id)
         with checkpoint_store() as saver:
             answer = answer_question(create_chat_model(), body.question, history, docs,
-                                     checkpointer=saver, thread_id=str(session_id))
+                                     checkpointer=saver, thread_id=str(session_id),
+                                     on_usage=lambda usage: save_usage(db, user.id, usage))
     except Exception as exc:
         raise HTTPException(503, "检索或模型服务暂不可用") from exc
     db.add_all([

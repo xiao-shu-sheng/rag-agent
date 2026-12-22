@@ -32,7 +32,9 @@ class DocumentApiTests(unittest.TestCase):
             app.dependency_overrides[get_db] = lambda: db
             app.dependency_overrides[get_current_user] = lambda: user
             with patch("app.api.documents.create_vector_store") as store, TestClient(app) as client:
-                self.assertEqual(client.delete(f"/api/documents/{document.id}").status_code, 200)
+                response = client.delete(f"/api/documents/{document.id}")
+                self.assertEqual(response.status_code, 204)
+                self.assertEqual(response.content, b"")
                 store.return_value.delete.assert_called_once_with(where={"document_id": str(document.id)})
                 self.assertEqual(client.get("/api/documents/uploads").json(), [])
         engine.dispose()

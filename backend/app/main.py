@@ -8,13 +8,17 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.api.auth import router as auth_router
+from app.api.activity import router as activity_router
 from app.api.documents import router as documents_router
 from app.api.chat import router as chat_router
+from app.api.users import router as users_router
 from app.database.postgres import close_database, get_db
+from app.observability import RequestLoggingMiddleware, configure_logging
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
     try:
         yield
     finally:
@@ -22,7 +26,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="RAG Agent", lifespan=lifespan)
+app.add_middleware(RequestLoggingMiddleware)
 app.include_router(auth_router)
+app.include_router(activity_router)
+app.include_router(users_router)
 app.include_router(documents_router)
 app.include_router(chat_router)
 
@@ -42,6 +49,9 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))
     inspector = inspect(db.connection())
     required = {
+        "activity_events": {"user_id", "page", "action", "created_at", "duration_ms"},
+        "model_usage": {"input_tokens", "output_tokens"},
+        "users": {"nickname", "hobbies", "birth_date", "bio", "avatar_content", "avatar_media_type"},
         "documents": {"index_status", "chunk_count", "deleted_at"},
         "document_reads": {"document_id"},
         "chat_sessions": {"deleted_at"},

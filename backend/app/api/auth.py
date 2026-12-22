@@ -1,6 +1,3 @@
-from typing import Annotated
-from uuid import UUID
-
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -16,9 +13,7 @@ from app.services.auth import (
     normalize_email,
     login_user,
     logout_session,
-    public_user,
     refresh_session,
-    register_user,
     request_login_code,
     request_register_code,
 )
@@ -33,13 +28,6 @@ class VerificationCodeRequest(BaseModel):
     phone: str | None = None
 
 
-class RegisterRequest(BaseModel):
-    email: str
-    phone: str
-    password: str
-    code: str
-
-
 class LoginRequest(BaseModel):
     email: str | None = None
     phone: str | None = None
@@ -49,12 +37,6 @@ class LoginRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
-
-
-class UserResponse(BaseModel):
-    id: UUID
-    email: str
-    phone: str
 
 
 class CodeResponse(BaseModel):
@@ -81,7 +63,7 @@ def _no_store(response: Response) -> None:
     response.headers["Pragma"] = "no-cache"
 
 
-@router.post("/verification-codes", response_model=CodeResponse)
+@router.post("/verification-codes", response_model=CodeResponse, status_code=201)
 def create_verification_code(
     body: VerificationCodeRequest,
     response: Response,
@@ -109,20 +91,7 @@ def create_verification_code(
     return CodeResponse(message="验证码已发送，请查收邮件", expires_in=settings.verification_code_seconds)
 
 
-@router.post("/register", response_model=UserResponse, status_code=201)
-def register(
-    body: RegisterRequest,
-    db: Session = Depends(get_db),
-    store: CodeStore = Depends(get_code_store),
-) -> dict[str, UUID | str]:
-    settings = get_settings()
-    user = _call(
-        lambda: register_user(db, store, settings.jwt_secret, body.email, body.phone, body.password, body.code)
-    )
-    return public_user(user)
-
-
-@router.post("/login", response_model=TokenResponse)
+@router.post("/sessions", response_model=TokenResponse, status_code=201)
 def login(
     body: LoginRequest,
     response: Response,
@@ -148,7 +117,7 @@ def login(
     )
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.patch("/sessions/current", response_model=TokenResponse)
 def refresh(body: RefreshRequest, response: Response, tokens: TokenStore = Depends(get_token_store)) -> dict[str, str | int]:
     _no_store(response)
     settings = get_settings()
@@ -159,11 +128,10 @@ def refresh(body: RefreshRequest, response: Response, tokens: TokenStore = Depen
     )
 
 
-@router.post("/logout", status_code=204)
-def logout(body: RefreshRequest, tokens: TokenStore = Depends(get_token_store)) -> None:
+@router.delete("/sessions/current", status_code=204)
+def logout(
+    body: RefreshRequest,
+    _user: User = Depends(get_current_user),
+    tokens: TokenStore = Depends(get_token_store),
+) -> None:
     _call(lambda: logout_session(tokens, body.refresh_token))
-
-
-@router.get("/me", response_model=UserResponse)
-def me(user: Annotated[User, Depends(get_current_user)]) -> dict[str, UUID | str]:
-    return public_user(user)

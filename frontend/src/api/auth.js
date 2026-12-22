@@ -9,28 +9,26 @@ export async function requestVerificationCode(payload) {
 }
 
 export async function register(payload) {
-  const { data } = await apiClient.post("/auth/register", payload, {
+  const { data } = await apiClient.post("/users", payload, {
     skipAuth: true,
   });
   return data;
 }
 
 export async function login(payload) {
-  const { data } = await apiClient.post("/auth/login", payload, {
+  const { data } = await apiClient.post("/auth/sessions", payload, {
     skipAuth: true,
   });
   return data;
 }
 
 export async function getCurrentUser() {
-  const { data } = await apiClient.get("/auth/me");
+  const { data } = await apiClient.get("/users/me");
   return data;
 }
 
 export async function logout(refreshToken) {
-  await apiClient.post(
-    "/auth/logout",
-    { refresh_token: refreshToken },
-    { skipAuth: true },
-  );
+  await apiClient.delete("/auth/sessions/current", {
+    data: { refresh_token: refreshToken },
+  });
 }

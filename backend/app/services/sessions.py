@@ -39,12 +39,15 @@ def delete_session(db: Session, user_id: UUID, session_id: UUID) -> bool:
     return True
 
 
-def list_events(db: Session, user_id: UUID, keyword: str = "", action: str = "") -> list[SessionEvent]:
+def list_events(db: Session, user_id: UUID, keyword: str = "", action: str = "",
+                start: datetime | None = None, end: datetime | None = None) -> list[SessionEvent]:
     query = select(SessionEvent).where(SessionEvent.user_id == user_id)
     if keyword.strip():
         query = query.where(SessionEvent.title.icontains(keyword.strip(), autoescape=True))
     if action:
         query = query.where(SessionEvent.action == action)
+    if start is not None and end is not None:
+        query = query.where(SessionEvent.created_at >= start, SessionEvent.created_at < end)
     return list(db.scalars(query.order_by(SessionEvent.created_at.desc(), SessionEvent.id)))
 
 

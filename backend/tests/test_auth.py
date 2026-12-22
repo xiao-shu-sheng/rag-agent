@@ -127,13 +127,22 @@ class AuthServiceTests(unittest.TestCase):
         self.assertTrue(
             {
                 "/api/auth/verification-codes",
+                "/api/auth/sessions",
+                "/api/auth/sessions/current",
+                "/api/users",
+                "/api/users/me",
+            }
+            <= paths
+        )
+        self.assertFalse(
+            {
                 "/api/auth/register",
                 "/api/auth/login",
                 "/api/auth/refresh",
                 "/api/auth/logout",
                 "/api/auth/me",
             }
-            <= paths
+            & paths
         )
 
     def _only_user_id(self):

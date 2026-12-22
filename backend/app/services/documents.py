@@ -1,4 +1,5 @@
 from uuid import UUID
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,7 +33,8 @@ def record_read(db: Session, user_id: UUID, document_id: UUID) -> DocumentRead:
     return record
 
 
-def list_uploads(db: Session, user_id: UUID, keyword: str = "", status: str = "") -> list[Document]:
+def list_uploads(db: Session, user_id: UUID, keyword: str = "", status: str = "",
+                 start: datetime | None = None, end: datetime | None = None) -> list[Document]:
     query = select(Document).where(
         Document.owner_id == user_id, Document.source == "upload", Document.deleted_at.is_(None),
     )
@@ -40,6 +42,8 @@ def list_uploads(db: Session, user_id: UUID, keyword: str = "", status: str = ""
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     if status:
         query = query.where(Document.index_status == status)
+    if start is not None and end is not None:
+        query = query.where(Document.created_at >= start, Document.created_at < end)
     return list(db.scalars(query.order_by(Document.created_at.desc(), Document.id)))
 
 

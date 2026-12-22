@@ -24,7 +24,7 @@ def retrieve(store: Chroma, question: str, user_id: UUID):
 
 
 def answer_question(model, question: str, history: list, documents: list,
-                    *, checkpointer=None, thread_id: str | None = None) -> str:
+                    *, checkpointer=None, thread_id: str | None = None, on_usage=None) -> str:
     context = "\n\n".join(
         f"[{i}] {doc.metadata.get('name', '')} {doc.metadata.get('location', '')}\n{doc.page_content}"
         for i, doc in enumerate(documents, 1)
@@ -35,6 +35,8 @@ def answer_question(model, question: str, history: list, documents: list,
             SystemMessage(content="根据提供的资料回答问题，标注来源编号。资料不足时明确说明。\n资料：\n" + context),
             *state["messages"],
         ])
+        if on_usage:
+            on_usage(getattr(response, "usage_metadata", None))
         return {"messages": [AIMessage(content=response.content)]}
 
     graph = StateGraph(MessagesState)

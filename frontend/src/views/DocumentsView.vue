@@ -3,6 +3,7 @@ import { ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
 import SearchBar from "../components/SearchBar.vue";
+import { timeRange } from "../utils/time-range";
 const props = defineProps({ mode: { type: String, default: "uploads" } });
 
 const uploads = ref([]);
@@ -10,7 +11,7 @@ const defaults = ref([]);
 const history = ref([]);
 const file = ref(null);
 const busy = ref(false);
-const filters = ref({});
+const filters = ref(timeRange());
 const statusFields = [{ key: "status", label: "索引状态", options: [
   { value: "pending", label: "待索引" }, { value: "processing", label: "处理中" },
   { value: "ready", label: "已完成" }, { value: "failed", label: "失败" },
@@ -20,8 +21,8 @@ function search(values) {
   filters.value = values;
   refresh();
 }
-function reset() {
-  filters.value = {};
+function reset(values) {
+  filters.value = values;
   refresh();
 }
 
@@ -42,7 +43,7 @@ async function submit() {
   form.append("file", file.value);
   busy.value = true;
   try {
-    await api.post("/documents/upload", form, { timeout: 120000 });
+    await api.post("/documents", form, { timeout: 120000 });
     ElMessage.success("文档已上传并索引");
   } catch {
     ElMessage.error("上传或索引失败，请查看上传记录");
@@ -80,7 +81,7 @@ async function remove(id) {
 async function retry(id) {
   busy.value = true;
   try {
-    await api.post(`/documents/${id}/retry`, null, { timeout: 120000 });
+    await api.put(`/documents/${id}/index`, null, { timeout: 120000 });
     ElMessage.success("索引完成");
   } catch {
     ElMessage.error("重试失败");
@@ -89,7 +90,7 @@ async function retry(id) {
     await refresh();
   }
 }
-watch(() => props.mode, () => { filters.value = {}; refresh(); }, { immediate: true });
+watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { immediate: true });
 </script>
 
 <template>
@@ -98,7 +99,7 @@ watch(() => props.mode, () => { filters.value = {}; refresh(); }, { immediate: t
     <el-card v-if="mode === 'uploads'">
       <input type="file" accept=".md,.txt,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
              @change="file = $event.target.files[0] || null" />
-      <el-button type="primary" :disabled="!file" :loading="busy" @click="submit">上传并索引</el-button>
+      <el-button data-track="upload" type="primary" :disabled="!file" :loading="busy" @click="submit">上传并索引</el-button>
     </el-card>
     <SearchBar :key="mode" :placeholder="mode === 'history' ? '搜索文档名称' : '搜索文件名'"
                :fields="mode === 'history' ? [] : statusFields" @search="search" @reset="reset" />
@@ -114,8 +115,8 @@ watch(() => props.mode, () => { filters.value = {}; refresh(); }, { immediate: t
       <el-table-column prop="chunk_count" label="片段数" />
       <el-table-column label="操作">
         <template #default="{ row }">
-          <el-button @click="download(row.id, row.name)">下载</el-button>
-          <el-button type="danger" @click="remove(row.id)">删除</el-button>
+          <el-button data-track="download" @click="download(row.id, row.name)">下载</el-button>
+          <el-button data-track="delete" type="danger" @click="remove(row.id)">删除</el-button>
           <el-button v-if="row.index_status === 'failed' || row.index_status === 'pending'"
                      :disabled="busy" @click="retry(row.id)">重试</el-button>
         </template>

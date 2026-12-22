@@ -1,35 +1,41 @@
 <script setup>
 import { reactive } from "vue";
+import TimeRangeSelect from "./TimeRangeSelect.vue";
+import { timeRange } from "../utils/time-range";
 
 const props = defineProps({
   fields: { type: Array, default: () => [] },
   placeholder: { type: String, default: "输入关键词" },
 });
 const emit = defineEmits(["search", "reset"]);
-const form = reactive({ keyword: "" });
+const form = reactive({ keyword: "", range: "today" });
 for (const field of props.fields) form[field.key] = field.defaultValue ?? "";
 
 function search() {
-  emit("search", { ...form, keyword: form.keyword.trim() });
+  const { range, ...values } = form;
+  emit("search", { ...values, keyword: form.keyword.trim(), ...timeRange(range) });
 }
 function reset() {
   form.keyword = "";
+  form.range = "today";
   for (const field of props.fields) form[field.key] = field.defaultValue ?? "";
-  emit("reset", { ...form });
+  const { range, ...values } = form;
+  emit("reset", { ...values, ...timeRange(range) });
 }
 </script>
 
 <template>
   <form class="search-bar" @submit.prevent="search">
     <el-input v-model="form.keyword" :placeholder="placeholder" clearable maxlength="200" class="keyword" />
+    <TimeRangeSelect v-model="form.range" />
     <el-select v-for="field in fields" :key="field.key" v-model="form[field.key]"
                :placeholder="field.label" clearable class="filter">
       <el-option v-for="option in field.options" :key="option.value"
                  :label="option.label" :value="option.value" />
     </el-select>
     <div class="actions">
-      <el-button native-type="button" @click="reset">重置</el-button>
-      <el-button type="primary" native-type="submit">搜索</el-button>
+      <el-button data-track="reset" native-type="button" @click="reset">重置</el-button>
+      <el-button data-track="search" type="primary" native-type="submit">搜索</el-button>
       <slot name="actions" />
     </div>
   </form>

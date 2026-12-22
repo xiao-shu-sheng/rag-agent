@@ -68,7 +68,7 @@ async function ask() {
   if (!text || !selected.value) return;
   busy.value = true;
   try {
-    const { data } = await api.post(`/chat/sessions/${selected.value}/ask`,
+    const { data } = await api.post(`/chat/sessions/${selected.value}/messages`,
       { question: text }, { timeout: 120000 });
     messages.value.push({ role: "user", content: text },
       { role: "assistant", content: data.answer, sources: data.sources });
@@ -82,7 +82,7 @@ onMounted(load);
 <template>
   <main class="chat-layout">
     <aside class="chat-sessions">
-      <el-button :disabled="busy" @click="create">＋ 新建会话</el-button>
+      <el-button data-track="create" :disabled="busy" @click="create">＋ 新建会话</el-button>
       <p v-if="!sessions.length">暂无会话</p>
       <button v-for="item in sessions" :key="item.id" :disabled="busy"
               :class="{ active: selected === item.id }" @click="selectSession(item.id)">
@@ -109,7 +109,7 @@ onMounted(load);
       </div>
       <div class="composer">
         <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
-        <el-button type="primary" :loading="busy" :disabled="!selected || !question.trim()"
+        <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim()"
                    @click="ask">发送</el-button>
       </div>
     </section>
