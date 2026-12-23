@@ -1,0 +1,103 @@
+x-backend-env: &backend-env
+  POSTGRES_URI: postgresql+psycopg://rag:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}@postgres:5432/rag_agent
+  REDIS_URL: redis://redis:6379/0
+  OLLAMA_BASE_URL: http://ollama:11434
+  EMBEDDING_MODEL: bge-m3
+  CHROMA_PATH: /data/chroma
+  CHROMA_COLLECTION: rag_documents
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.docker}
+  QQ_EMAIL: ${QQ_EMAIL:?Set QQ_EMAIL in .env.docker}
+  QQ_EMAIL_AUTH_CODE: ${QQ_EMAIL_AUTH_CODE:?Set QQ_EMAIL_AUTH_CODE in .env.docker}
+  QQ_SMTP_HOST: ${QQ_SMTP_HOST:-smtp.qq.com}
+  QQ_SMTP_PORT: ${QQ_SMTP_PORT:-465}
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY in .env.docker}
+  DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_DB: rag_agent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  ollama-model:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "bge-m3"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  checkpoint-init:
+    build: ./backend
+    environment: *backend-env
+    command: ["uv", "run", "--no-sync", "python", "-m", "app.init_checkpoints"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build: ./backend
+    environment: *backend-env
+    volumes:
+      - chroma_data:/data/chroma
+      - backend_logs:/app/logs
+    depends_on:
+      checkpoint-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      ollama-model:
+        condition: service_completed_successfully
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  ollama_data:
+  chroma_data:
+  backend_logs:
