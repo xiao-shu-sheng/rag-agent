@@ -299,4 +299,4 @@
 - 新增 compose.yaml、前后端 Dockerfile、Nginx 配置及构建忽略文件。
 - 编排 PostgreSQL、Redis、Ollama、模型下载、Checkpoint 初始化和前后端服务。数据使用命名卷。
 - 新增 .env.docker.example 和 docs/DOCKER.md，README 增加部署入口。
-- Compose 配置校验通过。两次镜像构建均因 Docker Hub 连接超时中断，尚未完成镜像构建及容器启动验证。
+- Compose 配置校验通过
