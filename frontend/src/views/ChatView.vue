@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
+import UiIcon from "../components/UiIcon.vue";
 
 const sessions = ref([]);
 const selected = ref("");
@@ -99,7 +100,11 @@ onMounted(load);
         </div>
       </header>
       <div class="chat-messages">
-        <h2 v-if="!messages.length" class="chat-welcome">有什么可以帮你？</h2>
+        <div v-if="!messages.length" class="chat-welcome">
+          <span class="welcome-icon"><UiIcon name="spark" :size="28" /></span>
+          <h2>有什么可以帮你？</h2>
+          <p>创建或选择会话，向知识库提问。</p>
+        </div>
         <article v-for="(message, i) in messages" :key="i" class="message" :class="message.role">
           <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
           <p>{{ message.content }}</p>
@@ -122,20 +127,39 @@ onMounted(load);
 </template>
 
 <style scoped>
-.chat-layout { display: flex; min-height: 70vh; gap: 16px; }
-.chat-sessions { width: 170px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
-.chat-sessions button { border: 0; border-radius: 8px; padding: 10px; text-align: left; cursor: pointer; }
-.chat-sessions button.active { background: var(--brand-soft); color: var(--brand); }
-.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: white; border-radius: 14px; }
-.chat-toolbar { padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;
-  border-bottom: 1px solid var(--line); }
-.chat-messages { flex: 1; padding: 24px; }
-.chat-welcome { text-align: center; margin: 12vh 0 24px; }
+.chat-layout { display: flex; height: calc(100dvh - 128px); min-height: 420px; gap: 18px; }
+.chat-sessions { width: 188px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.chat-sessions > button:not(.el-button) { border: 0; border-radius: 10px; padding: 11px 12px;
+  background: transparent; color: var(--secondary); text-align: left; cursor: pointer; }
+.chat-sessions > button:hover { background: #e8e8ed; }
+.chat-sessions > button.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.chat-sessions p { color: var(--muted); font-size: 13px; padding: 0 10px; }
+.chat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: white;
+  border-radius: 22px; border: 1px solid var(--line); overflow: hidden; }
+.chat-toolbar { padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; border-bottom: 1px solid #ededf0; }
+.chat-messages { flex: 1; overflow: auto; padding: 24px clamp(16px, 3vw, 40px); }
+.chat-welcome { text-align: center; margin: 8vh 0 24px; }
+.welcome-icon { display: inline-grid; place-items: center; width: 52px; height: 52px;
+  background: var(--brand-soft); color: var(--brand); border-radius: 17px; }
+.chat-welcome h2 { font-size: clamp(24px, 3vw, 34px); letter-spacing: -.045em; margin: 14px 0 8px; }
+.chat-welcome p { color: var(--muted); font-size: 14px; }
 .message, .composer { max-width: 760px; margin: 0 auto 18px; }
-.message { padding: 16px; border-radius: 16px; }
-.message.user { background: var(--brand-soft); }
-.message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.message { padding: 16px 20px; border-radius: 20px; }
+.message.user { background: #f1f1f5; width: fit-content; margin-right: max(0px, calc((100% - 760px) / 2)); }
+.message.assistant { background: white; }
+.message strong { font-size: 13px; color: var(--secondary); }
+.message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; margin: 8px 0; }
 .message small { display: block; color: var(--muted); }
-.composer { width: calc(100% - 32px); padding: 12px; border: 1px solid var(--line); border-radius: 18px;
-  position: sticky; bottom: 12px; background: white; text-align: right; }
+.composer { width: calc(100% - 32px); padding: 12px 14px; border: 1px solid var(--line); border-radius: 22px;
+  background: white; text-align: right; box-shadow: 0 4px 18px rgb(29 29 31 / 7%); }
+.composer :deep(.el-textarea__inner) { box-shadow: none; resize: none; font-size: 15px; }
+.composer :deep(.el-checkbox) { float: left; }
+@media (max-width: 1000px) { .chat-sessions { width: 130px; } }
+@media (max-width: 600px) {
+  .chat-layout { flex-direction: column; gap: 8px; height: calc(100dvh - 108px); }
+  .chat-sessions { width: 100%; flex-direction: row; align-items: center; }
+  .chat-sessions button { white-space: nowrap; }
+  .chat-toolbar { padding: 10px; }
+}
 </style>

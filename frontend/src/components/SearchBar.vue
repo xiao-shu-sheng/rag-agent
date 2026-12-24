@@ -42,10 +42,10 @@ function reset() {
 </template>
 
 <style scoped>
-.search-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px;
-  background: white; border: 1px solid var(--line); border-radius: 12px; margin: 16px 0; }
+.search-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px;
+  background: white; border: 1px solid var(--line); border-radius: 16px; margin: 20px 0; }
 .keyword { width: min(300px, 100%); }
 .filter { width: 150px; }
-.actions { display: flex; gap: 8px; align-items: center; }
+.actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
 .actions :deep(.el-button + .el-button) { margin-left: 0; }
 </style>

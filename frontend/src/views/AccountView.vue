@@ -41,14 +41,14 @@ async function loadStats() {
       xAxis: { type: "value", name: "分钟" },
       yAxis: { type: "category", data: totals.value.pages.map(p => labels[p.page] || p.page) },
       series: [{ type: "bar", data: totals.value.pages.map(p => +(p.duration_ms / 60000).toFixed(2)),
-        itemStyle: { color: "#258367", borderRadius: 5 } }],
+        itemStyle: { color: "#0071e3", borderRadius: 6 } }],
     });
     tokens.setOption({
       tooltip: { trigger: "item" }, legend: { bottom: 0 },
       series: [{ type: "pie", radius: ["42%", "70%"], data: [
         { name: "输入 Token", value: totals.value.input_tokens },
         { name: "输出 Token", value: totals.value.output_tokens },
-      ], color: ["#258367", "#79bda4"] }],
+      ], color: ["#0071e3", "#80b8f1"] }],
     });
   } catch {
     if (current === request) { failed.value = true; ElMessage.error("加载账户统计失败"); }

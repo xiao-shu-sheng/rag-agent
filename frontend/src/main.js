@@ -7,6 +7,7 @@ import router from "./router";
 import { pinia } from "./stores";
 import { useAuthStore } from "./stores/auth";
 import "./styles.css";
+import "./design.css";
 
 const app = createApp(App);
 app.use(pinia);

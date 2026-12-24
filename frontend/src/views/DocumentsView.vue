@@ -96,11 +96,17 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
 <template>
   <main class="account-container">
     <h1>{{ { uploads: "上传文档", defaults: "默认文档", history: "文档查阅记录" }[mode] }}</h1>
-    <el-card v-if="mode === 'uploads'">
-      <input type="file" accept=".md,.txt,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
-             @change="file = $event.target.files[0] || null" />
-      <el-button data-track="upload" type="primary" :disabled="!file" :loading="busy" @click="submit">上传并索引</el-button>
-    </el-card>
+    <section v-if="mode === 'uploads'" class="upload-panel">
+      <div><strong>添加知识文档</strong><p>支持 Word、Excel、PDF、Markdown 和图片，最大 20 MB。</p></div>
+      <div class="upload-actions">
+        <label class="file-picker">
+          <input type="file" accept=".md,.txt,.pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+                 @change="file = $event.target.files[0] || null" />
+          {{ file?.name || "选择文件" }}
+        </label>
+        <el-button data-track="upload" type="primary" :disabled="!file" :loading="busy" @click="submit">上传并索引</el-button>
+      </div>
+    </section>
     <SearchBar :key="mode" :placeholder="mode === 'history' ? '搜索文档名称' : '搜索文件名'"
                :fields="mode === 'history' ? [] : statusFields" @search="search" @reset="reset" />
     <template v-if="mode === 'uploads'">
@@ -124,7 +130,6 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
     </el-table>
     </template>
     <template v-if="mode === 'defaults'">
-    <h2>默认文档</h2>
     <el-empty v-if="!defaults.length" description="暂无默认文档" />
     <el-table v-else :data="defaults">
       <el-table-column prop="name" label="文件名" />
@@ -139,7 +144,6 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
     </el-table>
     </template>
     <template v-if="mode === 'history'">
-    <h2>查阅记录</h2>
     <el-empty v-if="!history.length" description="暂无查阅记录" />
     <el-table v-else :data="history">
       <el-table-column prop="name" label="文档名称" />
@@ -155,3 +159,14 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
     </template>
   </main>
 </template>
+
+<style scoped>
+.upload-panel { margin-top: 20px; padding: 20px 22px; background: white; border: 1px solid var(--line);
+  border-radius: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.upload-panel strong { font-size: 17px; letter-spacing: -.02em; }
+.upload-panel p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.upload-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.file-picker { position: relative; overflow: hidden; max-width: 190px; text-overflow: ellipsis; white-space: nowrap;
+  padding: 8px 15px; border: 1px solid var(--line); border-radius: 22px; font-size: 14px; cursor: pointer; }
+.file-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+</style>

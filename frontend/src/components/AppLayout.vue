@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useAuthStore } from "../stores/auth";
 import { getCurrentAvatar } from "../api/users";
+import UiIcon from "./UiIcon.vue";
 import { activityEnabled, loadActivityPreference, trackActivity } from "../utils/activity";
 const route = useRoute();
 const router = useRouter();
@@ -86,33 +87,48 @@ function trackClick(event) {
 }
 const knowledgeOpen = ref(true);
 const settingsOpen = ref(true);
+const mobileOpen = ref(false);
+watch(() => route.path, () => { mobileOpen.value = false; });
 </script>
 
 <template>
   <div class="workspace" @click.capture="trackClick">
     <header class="workspace-header">
-      <router-link to="/account" class="brand"><span class="brand-mark">R</span> RAG Agent</router-link>
+      <div class="header-brand">
+        <button class="menu-toggle" aria-label="切换导航" :aria-expanded="mobileOpen"
+                @click="mobileOpen = !mobileOpen"><UiIcon name="list" /></button>
+        <router-link to="/account" class="brand">
+          <span class="brand-mark"><UiIcon name="spark" :size="23" /></span>
+          <span>RAG Agent</span>
+        </router-link>
+      </div>
       <div class="header-user">
         <el-avatar :src="avatarUrl || undefined">{{ (auth.user?.nickname || auth.user?.email || "?").slice(0, 1) }}</el-avatar>
         <span>{{ auth.user?.nickname || auth.user?.email }}</span>
-        <el-button @click="logout">退出</el-button>
+        <el-button class="logout-button" @click="logout">退出</el-button>
       </div>
     </header>
-    <aside class="workspace-sidebar">
+    <aside class="workspace-sidebar" :class="{ 'mobile-open': mobileOpen }">
       <nav aria-label="主导航">
-        <router-link to="/account">账户统计</router-link>
-        <button @click="knowledgeOpen = !knowledgeOpen" :aria-expanded="knowledgeOpen">知识库 ▾</button>
+        <p class="nav-caption">工作空间</p>
+        <router-link to="/account"><UiIcon name="chart" />账户统计</router-link>
+        <button class="nav-group" @click="knowledgeOpen = !knowledgeOpen" :aria-expanded="knowledgeOpen">
+          <UiIcon name="book" />知识库 <UiIcon class="chevron" :class="{ expanded: knowledgeOpen }" name="chevron" :size="14" />
+        </button>
         <div v-if="knowledgeOpen" class="nav-children">
-          <router-link to="/documents/uploads">上传文档</router-link>
-          <router-link to="/documents/defaults">默认文档</router-link>
-          <router-link to="/documents/history">文档查阅</router-link>
-          <router-link to="/chat">知识库问答</router-link>
-          <router-link to="/chat/events">会话操作记录</router-link>
+          <router-link to="/documents/uploads"><UiIcon name="upload" :size="17" />上传文档</router-link>
+          <router-link to="/documents/defaults"><UiIcon name="file" :size="17" />默认文档</router-link>
+          <router-link to="/documents/history"><UiIcon name="clock" :size="17" />文档查阅</router-link>
+          <router-link to="/chat" exact-active-class="router-link-active"><UiIcon name="chat" :size="17" />知识库问答</router-link>
+          <router-link to="/chat/events"><UiIcon name="list" :size="17" />会话操作记录</router-link>
         </div>
-        <button @click="settingsOpen = !settingsOpen" :aria-expanded="settingsOpen">设置 ▾</button>
+        <p class="nav-caption settings-caption">偏好</p>
+        <button class="nav-group" @click="settingsOpen = !settingsOpen" :aria-expanded="settingsOpen">
+          <UiIcon name="settings" />设置 <UiIcon class="chevron" :class="{ expanded: settingsOpen }" name="chevron" :size="14" />
+        </button>
         <div v-if="settingsOpen" class="nav-children">
-          <router-link to="/settings/profile">个人信息</router-link>
-          <router-link to="/activity">操作分析</router-link>
+          <router-link to="/settings/profile"><UiIcon name="user" :size="17" />个人信息</router-link>
+          <router-link to="/activity"><UiIcon name="chart" :size="17" />操作分析</router-link>
         </div>
       </nav>
     </aside>
@@ -121,21 +137,37 @@ const settingsOpen = ref(true);
 </template>
 
 <style scoped>
-.workspace-header { position: fixed; inset: 0 0 auto; height: 64px; display: flex; align-items: center;
-  justify-content: space-between; padding: 0 24px; background: white; border-bottom: 1px solid var(--line); z-index: 10; }
-.header-user { display: flex; align-items: center; gap: 12px; }
-.workspace-sidebar { position: fixed; top: 64px; bottom: 0; width: 210px; overflow: auto;
-  background: white; border-right: 1px solid var(--line); padding: 16px 12px; }
-nav, .nav-children { display: flex; flex-direction: column; gap: 5px; }
-nav a, nav button { display: block; text-align: left; padding: 10px 12px; border: 0;
-  border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
-nav a.router-link-active { background: var(--brand-soft); color: var(--brand); }
-.nav-children { padding-left: 16px; }
-.workspace-content { margin-left: 210px; padding: 84px 24px 24px; min-height: 100vh; }
+.workspace-header { position: fixed; inset: 0 0 auto; height: 68px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 30px; background: rgb(255 255 255 / 88%);
+  backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); z-index: 20; }
+.header-brand, .header-user { display: flex; align-items: center; gap: 12px; }
+.header-user { font-size: 14px; font-weight: 550; color: var(--ink); }
+.logout-button { border-radius: 20px; }
+.workspace-sidebar { position: fixed; top: 68px; bottom: 0; width: 232px; overflow: auto;
+  background: #f8f9fb; border-right: 1px solid var(--line); padding: 26px 14px; }
+nav, .nav-children { display: flex; flex-direction: column; gap: 4px; }
+.nav-caption { margin: 0 12px 8px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .08em; }
+.settings-caption { margin-top: 24px; }
+nav a, nav button { display: flex; align-items: center; gap: 11px; text-align: left; padding: 10px 12px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--secondary); cursor: pointer;
+  font-size: 14px; font-weight: 520; transition: background .16s, color .16s; }
+nav a:hover, nav button:hover { background: #eceef2; color: var(--ink); }
+nav a.router-link-active { background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+.nav-children { padding-left: 15px; }
+.nav-children a { font-size: 13px; padding: 9px 11px; }
+.chevron { margin-left: auto; transition: transform .16s; }
+.chevron.expanded { transform: rotate(90deg); }
+.workspace-content { margin-left: 232px; padding: 100px clamp(22px, 3.5vw, 56px) 44px; min-height: 100vh; }
 .workspace-content :deep(.account-topbar) { display: none; }
-.workspace-content :deep(.account-page) { min-height: auto; }
-@media (max-width: 700px) {
-  .workspace-sidebar { width: 140px; }
-  .workspace-content { margin-left: 140px; padding: 80px 10px 16px; }
+.workspace-content :deep(.account-page) { min-height: auto; background: transparent; }
+.menu-toggle { display: none; }
+@media (max-width: 800px) {
+  .workspace-header { padding: 0 16px; }
+  .menu-toggle { display: grid; place-items: center; border: 0; background: transparent; color: var(--ink); }
+  .workspace-sidebar { display: none; z-index: 19; width: 232px; box-shadow: var(--shadow); }
+  .workspace-sidebar.mobile-open { display: block; }
+  .workspace-content { margin-left: 0; padding: 90px 18px 28px; }
+  .header-user span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+@media (max-width: 460px) { .header-user span { display: none; } }
 </style>
