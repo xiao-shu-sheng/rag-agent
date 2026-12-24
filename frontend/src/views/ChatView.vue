@@ -118,7 +118,7 @@ onMounted(load);
       </div>
       <div class="composer">
         <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
-        <el-checkbox v-model="webSearch">联网搜索（将问题发送至 SerpApi）</el-checkbox>
+        <el-checkbox v-model="webSearch">联网搜索</el-checkbox>
         <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim()"
                    @click="ask">发送</el-button>
       </div>
