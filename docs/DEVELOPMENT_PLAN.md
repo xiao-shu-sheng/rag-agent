@@ -300,3 +300,9 @@
 - 编排 PostgreSQL、Redis、Ollama、模型下载、Checkpoint 初始化和前后端服务。数据使用命名卷。
 - 新增 .env.docker.example 和 docs/DOCKER.md，README 增加部署入口。
 - Compose 配置校验通过
+
+### SerpApi 联网搜索
+
+- 新增联网搜索服务，读取 SERP_API_KEY，获取 Google 自然搜索结果摘要及链接。
+- 问答页可主动开启联网搜索，结果与本地知识片段共同用于回答，来源链接保存在消息记录中。
+- 更新环境模板、Docker 配置和 README。后端 48 项测试、前端 4 项测试及构建通过。真实 SerpApi 调用尚未验证。

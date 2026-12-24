@@ -15,6 +15,7 @@ from app.services.rag import answer_question, create_chat_model, retrieve
 from app.services.sessions import create_session, delete_session, list_events, list_messages, list_sessions, rename_session
 from app.services.vector_store import create_vector_store
 from app.services.usage import save_usage
+from app.services.web_search import WebSearchError, search_web
 from app.services.time_range import time_bounds
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -26,6 +27,7 @@ class NewSession(BaseModel):
 
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
+    web_search: bool = False
 
 
 class SessionTitle(BaseModel):
@@ -101,10 +103,14 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
     history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
     try:
         docs = retrieve(create_vector_store(), body.question, user.id)
+        if body.web_search:
+            docs.extend(search_web(body.question))
         with checkpoint_store() as saver:
             answer = answer_question(create_chat_model(), body.question, history, docs,
                                      checkpointer=saver, thread_id=str(session_id),
                                      on_usage=lambda usage: save_usage(db, user.id, usage))
+    except WebSearchError as exc:
+        raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
         raise HTTPException(503, "检索或模型服务暂不可用") from exc
     db.add_all([

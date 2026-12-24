@@ -7,6 +7,7 @@ const sessions = ref([]);
 const selected = ref("");
 const messages = ref([]);
 const question = ref("");
+const webSearch = ref(false);
 const busy = ref(false);
 
 async function remove(id) {
@@ -69,7 +70,7 @@ async function ask() {
   busy.value = true;
   try {
     const { data } = await api.post(`/chat/sessions/${selected.value}/messages`,
-      { question: text }, { timeout: 120000 });
+      { question: text, web_search: webSearch.value }, { timeout: 120000 });
     messages.value.push({ role: "user", content: text },
       { role: "assistant", content: data.answer, sources: data.sources });
     question.value = "";
@@ -103,12 +104,16 @@ onMounted(load);
           <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
           <p>{{ message.content }}</p>
           <small v-for="(source, n) in message.sources || []" :key="n">
-            [{{ n + 1 }}] {{ source.name }} · {{ source.location }}
+            [{{ n + 1 }}]
+            <a v-if="source.source === 'web' && /^https?:\/\//i.test(source.url || '')"
+               :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.name }}</a>
+            <template v-else>{{ source.name }}</template> · {{ source.location }}
           </small>
         </article>
       </div>
       <div class="composer">
         <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
+        <el-checkbox v-model="webSearch">联网搜索（将问题发送至 SerpApi）</el-checkbox>
         <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim()"
                    @click="ask">发送</el-button>
       </div>

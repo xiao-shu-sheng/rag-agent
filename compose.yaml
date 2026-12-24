@@ -12,6 +12,7 @@ x-backend-env: &backend-env
   QQ_SMTP_PORT: ${QQ_SMTP_PORT:-465}
   DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY in .env.docker}
   DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+  SERP_API_KEY: ${SERP_API_KEY:-}
 
 services:
   postgres:

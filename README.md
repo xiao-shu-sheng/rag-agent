@@ -6,6 +6,7 @@
 
 - **知识库**：上传文档、导入默认文档、查看查阅记录、重试索引和删除上传文档。
 - **RAG 问答**：使用 BGE-M3 生成向量，通过 Chroma 检索相关片段，由 LangGraph 编排 DeepSeek 问答并展示来源。
+- **联网搜索**：可在问答页开启 SerpApi 搜索，将搜索摘要和链接作为补充来源。
 - **会话管理**：创建、切换、改名和删除会话，查看操作记录。聊天消息和 Checkpoint 保存到 PostgreSQL。
 - **文档解析**：支持 Markdown、TXT、PDF、Word、Excel 和图片文字识别。旧版 Office 文件转换需要 LibreOffice，图片 OCR 需要 Tesseract。
 - **统计分析**：可选的页面操作统计、停留时长、模型 Token 用量图表，以及按时间范围生成的分析报告。
@@ -77,6 +78,10 @@ uv run python -m app.import_document "C:\path\to\recipe.md"
 ```
 
 也可以在 Web 上传文档并建立索引。索引需要 Ollama 服务可用，问答需要 DeepSeek 服务可用。
+
+## 联网搜索
+
+在 `backend/.env` 中填写 `SERP_API_KEY`。Docker 部署时在 `.env.docker` 中填写同名变量。问答页勾选联网搜索后，问题将发送到 SerpApi，结果摘要会用于生成回答。搜索调用可能消耗服务额度。
 
 ## 测试
 
