@@ -1,19 +1,9 @@
 from uuid import UUID
 
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage
-from langchain_deepseek import ChatDeepSeek
 from langchain_chroma import Chroma
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.types import Overwrite
-from pydantic import SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class ChatSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    deepseek_api_key: SecretStr
-    deepseek_model: str = "deepseek-chat"
 
 
 def retrieve(store: Chroma, question: str, user_id: UUID):
@@ -73,8 +63,3 @@ def stream_answer(model, question: str, history: list, documents: list, *,
             last = payload["messages"][-1]
             if isinstance(last, AIMessage):
                 yield "answer", str(last.content)
-
-
-def create_chat_model():
-    settings = ChatSettings()
-    return ChatDeepSeek(model=settings.deepseek_model, api_key=settings.deepseek_api_key)

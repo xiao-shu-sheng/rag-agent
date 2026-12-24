@@ -13,7 +13,9 @@ from app.api.deps import get_current_user
 from app.database.models import ChatMessage, ChatSession, SessionEvent, User
 from app.database.checkpoint import checkpoint_store
 from app.database.postgres import get_db
-from app.services.rag import answer_question, create_chat_model, retrieve, stream_answer
+from app.services.llm import create_chat_model
+from app.services.model_settings import ModelConfigurationError, resolve_model
+from app.services.rag import answer_question, retrieve, stream_answer
 from app.services.sessions import create_session, delete_session, list_events, list_messages, list_sessions, rename_session
 from app.services.vector_store import create_vector_store
 from app.services.usage import save_usage
@@ -104,13 +106,19 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
     previous = list_messages(db, user.id, session_id)
     history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
     try:
+        selection = resolve_model(db, user.id)
+        model = create_chat_model(selection)
         docs = retrieve(create_vector_store(), body.question, user.id)
         if body.web_search:
             docs.extend(search_web(body.question))
         with checkpoint_store() as saver:
-            answer = answer_question(create_chat_model(), body.question, history, docs,
+            answer = answer_question(model, body.question, history, docs,
                                      checkpointer=saver, thread_id=str(session_id),
-                                     on_usage=lambda usage: save_usage(db, user.id, usage))
+                                     on_usage=lambda usage: save_usage(
+                                         db, user.id, usage, provider=selection.provider, model=selection.model
+                                     ))
+    except ModelConfigurationError as exc:
+        raise HTTPException(exc.status_code, exc.detail) from exc
     except WebSearchError as exc:
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
@@ -143,6 +151,8 @@ def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_curren
     def generate():
         committed = False
         try:
+            selection = resolve_model(db, user.id)
+            model = create_chat_model(selection)
             docs = retrieve(create_vector_store(), body.question, user.id)
             if body.web_search:
                 docs.extend(search_web(body.question))
@@ -151,8 +161,10 @@ def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_curren
             answer = None
             with checkpoint_store() as saver:
                 for kind, text in stream_answer(
-                    create_chat_model(), body.question, history, docs, checkpointer=saver,
-                    thread_id=str(session_id), on_usage=lambda usage: save_usage(db, user.id, usage),
+                    model, body.question, history, docs, checkpointer=saver,
+                    thread_id=str(session_id), on_usage=lambda usage: save_usage(
+                        db, user.id, usage, provider=selection.provider, model=selection.model
+                    ),
                 ):
                     if kind == "delta":
                         yield sse("delta", {"text": text})
@@ -169,6 +181,8 @@ def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_curren
             yield sse("done", {"answer": answer, "sources": sources})
         except WebSearchError as exc:
             yield sse("error", {"message": str(exc)})
+        except ModelConfigurationError as exc:
+            yield sse("error", {"message": exc.detail})
         except Exception:
             yield sse("error", {"message": "问答失败，请检查检索或模型服务"})
         finally:

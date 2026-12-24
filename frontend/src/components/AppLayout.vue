@@ -128,6 +128,7 @@ watch(() => route.path, () => { mobileOpen.value = false; });
         </button>
         <div v-if="settingsOpen" class="nav-children">
           <router-link to="/settings/profile"><UiIcon name="user" :size="17" />个人信息</router-link>
+          <router-link to="/settings/models"><UiIcon name="spark" :size="17" />模型设置</router-link>
           <router-link to="/activity"><UiIcon name="chart" :size="17" />操作分析</router-link>
         </div>
       </nav>

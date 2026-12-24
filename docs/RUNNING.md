@@ -54,6 +54,14 @@ npm run dev
 
 打开 http://localhost:5173 。在账户中心进入文档管理或知识库问答。后端存活接口为 http://localhost:8000/health ，数据库与迁移就绪接口为 http://localhost:8000/ready 。如果 `/ready` 返回 503，应先检查数据库连接和未执行的迁移，再使用业务接口。
 
+## 模型设置
+
+登录后进入“设置 → 模型设置”，可选择 DeepSeek、OpenAI 或 Gemini。每个用户独立保存模型偏好和各提供商的 API Key，问答、流式问答及操作分析报告共用该配置；未保存偏好时使用 `DEEPSEEK_API_KEY` 和 `DEEPSEEK_MODEL` 指定的项目默认 DeepSeek。
+
+用户 Key 使用由 `JWT_SECRET` 派生的密钥加密后保存，接口只返回掩码，不会返回完整 Key。请稳定保存 `JWT_SECRET`，更换后已有用户 Key 将无法解密，需要重新填写。OpenAI 和 Gemini 的 Key 在网页中按用户配置，不需要写入服务端环境变量。
+
+已有数据库升级时需执行一次 `migrations/010_model_settings.sql`，新增用户模型偏好、加密凭据表，并为模型用量记录补充提供商和模型字段。不要重复执行已完成的旧迁移。
+
 ## 导入默认文档
 
 在 backend 目录运行，路径替换为现有文件的实际位置。

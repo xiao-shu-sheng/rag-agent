@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
+from pydantic import SecretStr
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -17,6 +18,7 @@ from app.api.activity import router as activity_router
 from app.api.deps import get_current_user
 from app.database.models import User
 from app.database.postgres import Base, get_db
+from app.services.model_settings import ModelSelection
 
 
 class ChatApiTests(unittest.TestCase):
@@ -39,11 +41,13 @@ class ChatApiTests(unittest.TestCase):
             model.invoke.return_value = AIMessage(content="答案 [1]", usage_metadata={
                 "input_tokens": 12, "output_tokens": 5, "total_tokens": 17,
             })
+            selection = ModelSelection("openai", "gpt-4o-mini", SecretStr("test-key"))
             docs = [Document(page_content="资料", metadata={"name": "菜谱"})]
             with patch("app.api.chat.checkpoint_store", return_value=nullcontext(saver)), \
                  patch("app.api.chat.create_vector_store"), \
                  patch("app.api.chat.retrieve", return_value=docs), \
-                 patch("app.api.chat.create_chat_model", return_value=model), TestClient(app) as client:
+                 patch("app.api.chat.create_chat_model", return_value=model), \
+                 patch("app.api.chat.resolve_model", return_value=selection), TestClient(app) as client:
                 session_response = client.post("/api/chat/sessions", json={"title": "测试"})
                 self.assertEqual(session_response.status_code, 201)
                 session_id = session_response.json()["id"]
@@ -57,6 +61,10 @@ class ChatApiTests(unittest.TestCase):
                 stats = client.get("/api/activity/statistics").json()
                 self.assertEqual(stats["input_tokens"], 24)
                 self.assertEqual(stats["output_tokens"], 10)
+                self.assertEqual(stats["models"], [{
+                    "provider": "openai", "model": "gpt-4o-mini",
+                    "input_tokens": 24, "output_tokens": 10, "total_tokens": 34,
+                }])
                 with patch("app.api.chat.stream_answer", return_value=iter([
                     ("delta", "流式"), ("delta", "回答"), ("answer", "流式回答"),
                 ])):

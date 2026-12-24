@@ -11,7 +11,8 @@ from app.api.deps import get_current_user
 from app.database.activity import ActivityEvent, ModelUsage
 from app.database.models import User
 from app.database.postgres import get_db
-from app.services.rag import create_chat_model
+from app.services.llm import create_chat_model
+from app.services.model_settings import ModelConfigurationError, resolve_model
 from app.services.usage import save_usage
 from app.services.time_range import time_bounds
 
@@ -34,10 +35,19 @@ class PageStatistics(BaseModel):
     duration_ms: int
 
 
+class ModelStatistics(BaseModel):
+    provider: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+
 class StatisticsResponse(BaseModel):
     pages: list[PageStatistics]
     input_tokens: int
     output_tokens: int
+    models: list[ModelStatistics]
 
 
 def period_events(db: Session, user_id, period: Period) -> list[ActivityEvent]:
@@ -72,10 +82,35 @@ def statistics(start: datetime | None = None, end: datetime | None = None,
     tokens = db.execute(select(func.sum(ModelUsage.input_tokens), func.sum(ModelUsage.output_tokens))
                         .where(ModelUsage.user_id == user.id, ModelUsage.created_at >= start,
                                ModelUsage.created_at < end)).one()
+    model_rows = db.execute(
+        select(
+            ModelUsage.provider,
+            ModelUsage.model,
+            func.sum(ModelUsage.input_tokens),
+            func.sum(ModelUsage.output_tokens),
+        )
+        .where(ModelUsage.user_id == user.id, ModelUsage.created_at >= start, ModelUsage.created_at < end)
+        .group_by(ModelUsage.provider, ModelUsage.model)
+        .order_by(
+            (func.sum(ModelUsage.input_tokens) + func.sum(ModelUsage.output_tokens)).desc(),
+            ModelUsage.provider,
+            ModelUsage.model,
+        )
+    )
     return {
         "pages": [{"page": page, "duration_ms": int(duration or 0)} for page, duration in pages],
         "input_tokens": int(tokens[0] or 0),
         "output_tokens": int(tokens[1] or 0),
+        "models": [
+            {
+                "provider": provider,
+                "model": model,
+                "input_tokens": int(input_tokens or 0),
+                "output_tokens": int(output_tokens or 0),
+                "total_tokens": int((input_tokens or 0) + (output_tokens or 0)),
+            }
+            for provider, model, input_tokens, output_tokens in model_rows
+        ],
     }
 
 
@@ -88,12 +123,18 @@ def report(body: Period, user: User = Depends(get_current_user), db: Session = D
     statistics = "\n".join(f"{page} {action}: {count}" for (page, action), count in counts.items())
     from langchain_core.messages import HumanMessage, SystemMessage
     try:
-        result = create_chat_model().invoke([
+        selection = resolve_model(db, user.id)
+        result = create_chat_model(selection).invoke([
             SystemMessage(content="根据用户应用操作的汇总统计，用中文分析使用习惯。说明样本限制，给出简洁建议。"),
             HumanMessage(content=statistics),
         ])
-        save_usage(db, user.id, getattr(result, "usage_metadata", None))
+        save_usage(
+            db, user.id, getattr(result, "usage_metadata", None),
+            provider=selection.provider, model=selection.model,
+        )
         db.commit()
+    except ModelConfigurationError as exc:
+        raise HTTPException(exc.status_code, exc.detail) from exc
     except Exception as exc:
         raise HTTPException(503, "报告模型服务暂不可用") from exc
     text = f"操作习惯分析报告\n时间：{body.start.isoformat()} 至 {body.end.isoformat()}\n总操作：{len(events)}\n\n{result.content}"

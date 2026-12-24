@@ -13,7 +13,7 @@ import { timeRange } from "../utils/time-range";
 echarts.use([BarChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 const pageChart = ref(null);
 const tokenChart = ref(null);
-const totals = ref({ pages: [], input_tokens: 0, output_tokens: 0 });
+const totals = ref({ pages: [], input_tokens: 0, output_tokens: 0, models: [] });
 const loading = ref(true);
 const failed = ref(false);
 const range = ref("today");
@@ -22,7 +22,9 @@ const labels = {
   "/account": "账户统计", "/chat": "知识库问答", "/chat/events": "会话操作记录",
   "/documents/uploads": "上传文档", "/documents/defaults": "默认文档",
   "/documents/history": "文档查阅", "/settings/profile": "个人信息", "/activity": "操作分析",
+  "/settings/models": "模型设置",
 };
+const providerLabels = { deepseek: "DeepSeek", openai: "OpenAI", gemini: "Gemini" };
 let charts = [];
 let observer;
 let request = 0;
@@ -81,6 +83,20 @@ onUnmounted(() => { disposed = true; observer?.disconnect(); charts.forEach(char
         <p>输入 {{ totals.input_tokens }} · 输出 {{ totals.output_tokens }}</p>
       </el-card>
     </div>
+    <el-card class="model-usage-card">
+      <h2>分模型 Token 用量</h2>
+      <p>按实际调用的提供商和模型汇总，便于比较不同模型的消耗。</p>
+      <el-table v-loading="loading" :data="totals.models">
+        <el-table-column label="提供商" min-width="130">
+          <template #default="{ row }">{{ providerLabels[row.provider] || row.provider }}</template>
+        </el-table-column>
+        <el-table-column prop="model" label="模型" min-width="190" />
+        <el-table-column prop="input_tokens" label="输入 Token" min-width="120" align="right" />
+        <el-table-column prop="output_tokens" label="输出 Token" min-width="120" align="right" />
+        <el-table-column prop="total_tokens" label="总 Token" min-width="110" align="right" />
+        <template #empty>{{ failed ? "统计数据暂不可用" : "暂无 Token 用量记录" }}</template>
+      </el-table>
+    </el-card>
   </main>
 </template>
 
@@ -88,4 +104,6 @@ onUnmounted(() => { disposed = true; observer?.disconnect(); charts.forEach(char
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px; margin-top: 20px; }
 .chart { height: 300px; width: 100%; }
+.model-usage-card { margin-top: 16px; }
+.model-usage-card > p { margin-top: 0; }
 </style>

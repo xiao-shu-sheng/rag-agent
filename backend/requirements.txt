@@ -3,6 +3,7 @@ fastapi
 uvicorn[standard]
 python-dotenv
 pydantic-settings
+cryptography
 
 sqlalchemy
 psycopg[binary,pool]
@@ -20,5 +21,7 @@ langchain-text-splitters
 langchain-chroma
 langchain-ollama
 langchain-deepseek
+langchain-google-genai
+langchain-openai
 langgraph
 chromadb

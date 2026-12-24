@@ -343,3 +343,20 @@
 - 上传列表新增预览对话框。图片和 PDF 在浏览器内显示，Word、Excel、Markdown 和文本展示提取文本。
 - 新增 GET /api/documents/{id}/preview，复用文档归属校验并记录查阅。
 - 旧版 DOC、XLS 文本预览依赖 LibreOffice。文档相关 12 项测试、前端 5 项测试及构建通过。
+
+### 忘记密码
+
+- 登录页新增忘记密码对话框，支持通过邮箱或手机号定位账号，完成新密码、确认密码和验证码校验；重置成功后回填账号并清空旧登录密码。
+- 验证码接口新增 reset_password 用途，验证码发送到账号绑定邮箱。账号不存在时返回相同提示且不发送邮件，避免通过响应判断账号是否注册。
+- 新增 POST /api/auth/password-resets，复用五分钟有效期、最多五次错误和单次使用机制，使用 Argon2id 保存新密码。弱密码校验不会消耗验证码，登录验证码不能用于重置密码。
+- 新增 PasswordResetDialog.vue、重置邮件文案及接口测试，更新前端和运行文档，无需数据库迁移。
+- 后端 57 项测试、前端 5 项测试及生产构建通过。测试使用模拟邮件和内存数据库，未向真实邮箱发送测试邮件；构建仅有已有的大包体积提示。
+
+### 多提供商模型设置与分模型统计
+
+- 新增 /settings/models 页面，支持 DeepSeek、OpenAI、Gemini 提供商及模型选择，按用户保存偏好、更新或清除 API Key，并可恢复项目默认 DeepSeek。
+- 新增 GET、PUT、DELETE /api/users/me/model-settings 及独立凭据删除接口。新增 user_model_preferences 和 user_model_credentials 表；API Key 使用由 JWT_SECRET 派生的 Fernet 密钥加密保存，接口仅返回掩码，用户之间凭据隔离。
+- 新增统一模型工厂，问答、流式问答和操作分析报告均读取当前用户配置。未保存偏好时完全回退到项目 DEEPSEEK_API_KEY 和 DEEPSEEK_MODEL，显式选择 DeepSeek 时也可使用项目凭据。
+- model_usage 新增 provider、model 字段，统计接口保留总输入输出 Token 并增加每个模型的输入、输出和总 Token，账户统计页新增分模型明细表。
+- 新增 langchain-openai、langchain-google-genai 和 cryptography 依赖及 010_model_settings.sql；当前 PostgreSQL 已应用该迁移，/ready 返回 200，既有用量记录默认归为 deepseek-chat。
+- 后端 66 项测试、前端 5 项测试及生产构建通过，三家模型客户端均通过实际构造检查。测试使用模拟模型响应，未调用真实第三方模型或消耗用户 API Key。
