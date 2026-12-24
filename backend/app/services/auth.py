@@ -83,6 +83,41 @@ def request_login_code(
     return code, user.email
 
 
+def request_reset_password_code(
+    db: Session,
+    store: CodeStore,
+    secret: str,
+    email: str | None,
+    phone: str | None,
+    ttl_seconds: int,
+) -> tuple[str | None, str | None]:
+    kind, account = login_account(email, phone)
+    user = find_account(db, kind, account)
+    if user is None:
+        return None, None
+    code = _issue_code(store, secret, f"reset_password:{kind}:{account}", ttl_seconds)
+    return code, user.email
+
+
+def reset_password(
+    db: Session,
+    store: CodeStore,
+    secret: str,
+    email: str | None,
+    phone: str | None,
+    new_password: str,
+    code: str,
+) -> None:
+    kind, account = login_account(email, phone)
+    new_password = normalize_password(new_password)
+    _consume_code(store, secret, f"reset_password:{kind}:{account}", code)
+    user = find_account(db, kind, account)
+    if user is None:
+        raise AuthError(400, "验证码错误或已过期")
+    user.password_hash = hash_password(new_password)
+    db.commit()
+
+
 def login_user(
     db: Session,
     codes: CodeStore,

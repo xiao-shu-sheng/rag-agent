@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
 import SearchBar from "../components/SearchBar.vue";
@@ -11,6 +11,14 @@ const defaults = ref([]);
 const history = ref([]);
 const file = ref(null);
 const busy = ref(false);
+const previewOpen = ref(false);
+const previewLoading = ref(false);
+const previewName = ref("");
+const previewKind = ref("");
+const previewUrl = ref("");
+const previewParts = ref([]);
+const previewError = ref("");
+let previewRequest = 0;
 const filters = ref(timeRange());
 const statusFields = [{ key: "status", label: "索引状态", options: [
   { value: "pending", label: "待索引" }, { value: "processing", label: "处理中" },
@@ -45,8 +53,9 @@ async function submit() {
   try {
     await api.post("/documents", form, { timeout: 120000 });
     ElMessage.success("文档已上传并索引");
-  } catch {
-    ElMessage.error("上传或索引失败，请查看上传记录");
+  } catch (error) {
+    const detail = error.response?.data?.detail;
+    ElMessage.error(typeof detail === "string" ? detail : detail?.message || "上传或索引失败，请查看上传记录");
   } finally {
     busy.value = false;
     await refresh();
@@ -67,6 +76,42 @@ async function download(id, name) {
     ElMessage.error("读取文档失败");
   }
 }
+
+function clearPreview() {
+  previewRequest++;
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = "";
+  previewParts.value = [];
+  previewError.value = "";
+  previewLoading.value = false;
+}
+
+async function preview(id, name) {
+  clearPreview();
+  const request = previewRequest;
+  const extension = name.split(".").pop().toLowerCase();
+  previewKind.value = extension === "pdf" ? "pdf"
+    : ["png", "jpg", "jpeg", "webp"].includes(extension) ? "image" : "text";
+  previewName.value = name;
+  previewOpen.value = true;
+  previewLoading.value = true;
+  try {
+    const { data } = await api.get(`/documents/${id}/preview`, {
+      responseType: previewKind.value === "text" ? "json" : "blob", timeout: 120000,
+    });
+    if (request !== previewRequest) return;
+    if (previewKind.value === "text") previewParts.value = data.parts || [];
+    else previewUrl.value = URL.createObjectURL(data);
+  } catch (error) {
+    if (request === previewRequest) {
+      previewError.value = error.response?.data?.detail && typeof error.response.data.detail === "string"
+        ? error.response.data.detail : "预览失败，请尝试下载文档";
+    }
+  } finally {
+    if (request === previewRequest) previewLoading.value = false;
+  }
+}
+onBeforeUnmount(clearPreview);
 const statusLabels = { pending: "待索引", processing: "处理中", ready: "已完成", failed: "失败" };
 async function remove(id) {
   try {
@@ -83,8 +128,9 @@ async function retry(id) {
   try {
     await api.put(`/documents/${id}/index`, null, { timeout: 120000 });
     ElMessage.success("索引完成");
-  } catch {
-    ElMessage.error("重试失败");
+  } catch (error) {
+    const detail = error.response?.data?.detail;
+    ElMessage.error(typeof detail === "string" ? detail : detail?.message || "重试失败，请查看后端日志");
   } finally {
     busy.value = false;
     await refresh();
@@ -121,6 +167,7 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
       <el-table-column prop="chunk_count" label="片段数" />
       <el-table-column label="操作">
         <template #default="{ row }">
+          <el-button data-track="preview" @click="preview(row.id, row.name)">预览</el-button>
           <el-button data-track="download" @click="download(row.id, row.name)">下载</el-button>
           <el-button data-track="delete" type="danger" @click="remove(row.id)">删除</el-button>
           <el-button v-if="row.index_status === 'failed' || row.index_status === 'pending'"
@@ -157,6 +204,18 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
       </el-table-column>
     </el-table>
     </template>
+    <el-dialog v-model="previewOpen" :title="previewName" width="min(900px, 94vw)"
+               @close="clearPreview" destroy-on-close>
+      <div v-loading="previewLoading" class="preview-content">
+        <el-empty v-if="previewError" :description="previewError" />
+        <img v-else-if="previewKind === 'image' && previewUrl" :src="previewUrl" :alt="previewName" />
+        <iframe v-else-if="previewKind === 'pdf' && previewUrl" :src="previewUrl" title="PDF 预览" />
+        <section v-else-if="previewKind === 'text'" v-for="(part, index) in previewParts" :key="index">
+          <h3>{{ part.location }}</h3>
+          <pre>{{ part.text }}</pre>
+        </section>
+      </div>
+    </el-dialog>
   </main>
 </template>
 
@@ -169,4 +228,8 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
 .file-picker { position: relative; overflow: hidden; max-width: 190px; text-overflow: ellipsis; white-space: nowrap;
   padding: 8px 15px; border: 1px solid var(--line); border-radius: 22px; font-size: 14px; cursor: pointer; }
 .file-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.preview-content { min-height: 180px; max-height: 70vh; overflow: auto; }
+.preview-content img { display: block; max-width: 100%; max-height: 65vh; margin: auto; object-fit: contain; }
+.preview-content iframe { width: 100%; height: 65vh; border: 0; }
+.preview-content pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
 </style>

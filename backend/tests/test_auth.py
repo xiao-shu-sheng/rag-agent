@@ -129,6 +129,7 @@ class AuthServiceTests(unittest.TestCase):
                 "/api/auth/verification-codes",
                 "/api/auth/sessions",
                 "/api/auth/sessions/current",
+                "/api/auth/password-resets",
                 "/api/users",
                 "/api/users/me",
             }

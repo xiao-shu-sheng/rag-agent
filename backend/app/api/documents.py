@@ -14,6 +14,11 @@ from app.services.documents import list_reads, list_uploads, record_read
 from app.services.ingestion import IndexingError, ingest_document, reindex_document
 from app.services.vector_store import create_vector_store
 from app.services.time_range import time_bounds
+from app.services.document_parser import parse_document
+from pathlib import Path
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -84,7 +89,7 @@ def upload(file: UploadFile = File(...), user: User = Depends(get_current_user),
             name=name, media_type=file.content_type or "application/octet-stream", content=content,
         )
     except IndexingError as exc:
-        raise HTTPException(422, {"message": "文档已保存，索引失败",
+        raise HTTPException(422, {"message": exc.reason,
                                   "document_id": str(exc.document_id)}) from exc
     return {**document_info(document), "chunks": count}
 
@@ -98,7 +103,7 @@ def retry(document_id: UUID, user: User = Depends(get_current_user),
     try:
         reindex_document(db, document, create_vector_store())
     except IndexingError as exc:
-        raise HTTPException(422, "索引失败，请检查解析和模型服务") from exc
+        raise HTTPException(422, exc.reason) from exc
     return document_info(document)
 
 
@@ -116,11 +121,36 @@ def delete_document(document_id: UUID, user: User = Depends(get_current_user),
     db.commit()
 
 
-@router.get("/{document_id}")
-def read_document(document_id: UUID, user: User = Depends(get_current_user),
-                  db: Session = Depends(get_db)):
+def accessible_document(document_id: UUID, user: User, db: Session) -> Document:
     document = db.get(Document, document_id)
     if document is None or document.deleted_at or (document.source != "default" and document.owner_id != user.id):
         raise HTTPException(404, "文档不存在")
+    return document
+
+
+@router.get("/{document_id}/preview")
+def preview_document(document_id: UUID, user: User = Depends(get_current_user),
+                     db: Session = Depends(get_db)):
+    document = accessible_document(document_id, user, db)
+    suffix = Path(document.name).suffix.lower()
+    media_types = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg",
+                   ".jpeg": "image/jpeg", ".webp": "image/webp"}
+    if suffix in media_types:
+        record_read(db, user.id, document.id)
+        return Response(content=document.content, media_type=media_types[suffix],
+                        headers={"Cache-Control": "no-store"})
+    try:
+        parts = parse_document(document.name, document.content)
+    except Exception as exc:
+        logger.exception("Document preview failed: document_id=%s", document.id)
+        raise HTTPException(422, "文档无法预览，请下载查看") from exc
+    record_read(db, user.id, document.id)
+    return {"parts": [{"location": part.location, "text": part.text} for part in parts]}
+
+
+@router.get("/{document_id}")
+def read_document(document_id: UUID, user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)):
+    document = accessible_document(document_id, user, db)
     record_read(db, user.id, document.id)
     return Response(content=document.content, media_type="application/octet-stream")

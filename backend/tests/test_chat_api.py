@@ -57,6 +57,14 @@ class ChatApiTests(unittest.TestCase):
                 stats = client.get("/api/activity/statistics").json()
                 self.assertEqual(stats["input_tokens"], 24)
                 self.assertEqual(stats["output_tokens"], 10)
+                with patch("app.api.chat.stream_answer", return_value=iter([
+                    ("delta", "流式"), ("delta", "回答"), ("answer", "流式回答"),
+                ])):
+                    response = client.post(url + "/messages/stream", json={"question": "第三问"})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("event: delta", response.text)
+                self.assertIn("event: done", response.text)
+                self.assertEqual(client.get(url + "/messages").json()[-1]["content"], "流式回答")
                 delete_response = client.delete(url)
                 self.assertEqual(delete_response.status_code, 204)
                 self.assertEqual(delete_response.content, b"")

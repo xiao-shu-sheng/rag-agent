@@ -5,11 +5,18 @@ from uuid import uuid4
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from app.services.rag import answer_question, retrieve
+from app.services.rag import answer_question, retrieve, stream_answer
 
 
 class RagTests(unittest.TestCase):
+    def test_stream_answer(self) -> None:
+        model = FakeListChatModel(responses=["你好世界"])
+        events = list(stream_answer(model, "你好", [], [], checkpointer=InMemorySaver(), thread_id="one"))
+        self.assertEqual("".join(value for kind, value in events if kind == "delta"), "你好世界")
+        self.assertEqual([value for kind, value in events if kind == "answer"], ["你好世界"])
+
     def test_retrieval_and_answer(self) -> None:
         store = MagicMock()
         docs = [Document(page_content="材料为米饭", metadata={"name": "菜谱"})]

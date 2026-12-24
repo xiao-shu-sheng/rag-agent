@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
 import UiIcon from "../components/UiIcon.vue";
+import { readEventStream } from "../utils/event-stream";
 
 const sessions = ref([]);
 const selected = ref("");
@@ -10,6 +11,11 @@ const messages = ref([]);
 const question = ref("");
 const webSearch = ref(false);
 const busy = ref(false);
+const messageList = ref(null);
+async function scrollToEnd() {
+  await nextTick();
+  if (messageList.value) messageList.value.scrollTop = messageList.value.scrollHeight;
+}
 
 async function remove(id) {
   try {
@@ -67,16 +73,39 @@ async function create() {
 }
 async function ask() {
   const text = question.value.trim();
-  if (!text || !selected.value) return;
+  if (!text || !selected.value || busy.value) return;
   busy.value = true;
+  const sessionId = selected.value;
+  messages.value.push({ role: "user", content: text });
+  messages.value.push({ role: "assistant", content: "", sources: [], streaming: true });
+  const reply = messages.value[messages.value.length - 1];
+  question.value = "";
+  await scrollToEnd();
+  let completed = false;
   try {
-    const { data } = await api.post(`/chat/sessions/${selected.value}/messages`,
-      { question: text, web_search: webSearch.value }, { timeout: 120000 });
-    messages.value.push({ role: "user", content: text },
-      { role: "assistant", content: data.answer, sources: data.sources });
-    question.value = "";
-  } catch { ElMessage.error("问答失败，请检查模型和向量服务"); }
-  finally { busy.value = false; }
+    const { data } = await api.post(`/chat/sessions/${sessionId}/messages/stream`,
+      { question: text, web_search: webSearch.value },
+      { adapter: "fetch", responseType: "stream", timeout: 120000 });
+    await readEventStream(data, (event, payload) => {
+      if (event === "sources") reply.sources = payload.sources;
+      if (event === "delta") reply.content += payload.text;
+      if (event === "done") {
+        reply.content = payload.answer;
+        reply.sources = payload.sources;
+        completed = true;
+      }
+      if (event === "error") throw new Error(payload.message);
+      scrollToEnd();
+    });
+    if (!completed) throw new Error("回答连接已中断");
+  } catch (error) {
+    reply.failed = true;
+    ElMessage.error(error.message || "问答失败");
+  } finally {
+    reply.streaming = false;
+    busy.value = false;
+    await scrollToEnd();
+  }
 }
 onMounted(load);
 </script>
@@ -99,7 +128,7 @@ onMounted(load);
           <el-button :disabled="busy" @click="remove(selected)">删除</el-button>
         </div>
       </header>
-      <div class="chat-messages">
+      <div ref="messageList" class="chat-messages" aria-live="polite">
         <div v-if="!messages.length" class="chat-welcome">
           <span class="welcome-icon"><UiIcon name="spark" :size="28" /></span>
           <h2>有什么可以帮你？</h2>
@@ -107,7 +136,8 @@ onMounted(load);
         </div>
         <article v-for="(message, i) in messages" :key="i" class="message" :class="message.role">
           <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
-          <p>{{ message.content }}</p>
+          <p>{{ message.content }}<span v-if="message.streaming" class="stream-cursor">▍</span></p>
+          <small v-if="message.failed" class="reply-error">回答未完成，请重新提问。</small>
           <small v-for="(source, n) in message.sources || []" :key="n">
             [{{ n + 1 }}]
             <a v-if="source.source === 'web' && /^https?:\/\//i.test(source.url || '')"
@@ -151,6 +181,9 @@ onMounted(load);
 .message strong { font-size: 13px; color: var(--secondary); }
 .message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; margin: 8px 0; }
 .message small { display: block; color: var(--muted); }
+.stream-cursor { color: var(--brand); animation: blink 1s infinite; }
+.message .reply-error { color: #c43c35; }
+@keyframes blink { 50% { opacity: 0; } }
 .composer { width: calc(100% - 32px); padding: 12px 14px; border: 1px solid var(--line); border-radius: 22px;
   background: white; text-align: right; box-shadow: 0 4px 18px rgb(29 29 31 / 7%); }
 .composer :deep(.el-textarea__inner) { box-shadow: none; resize: none; font-size: 15px; }

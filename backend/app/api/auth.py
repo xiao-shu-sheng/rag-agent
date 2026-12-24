@@ -16,6 +16,8 @@ from app.services.auth import (
     refresh_session,
     request_login_code,
     request_register_code,
+    request_reset_password_code,
+    reset_password,
 )
 from app.services.mail import send_verification_email
 
@@ -23,7 +25,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 class VerificationCodeRequest(BaseModel):
-    purpose: str = Field(pattern="^(register|login)$")
+    purpose: str = Field(pattern="^(register|login|reset_password)$")
     email: str | None = None
     phone: str | None = None
 
@@ -37,6 +39,13 @@ class LoginRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+
+class PasswordResetRequest(BaseModel):
+    email: str | None = None
+    phone: str | None = None
+    new_password: str
+    code: str
 
 
 class CodeResponse(BaseModel):
@@ -73,7 +82,7 @@ def create_verification_code(
     _no_store(response)
     settings = get_settings()
 
-    def issue() -> tuple[str, str]:
+    def issue() -> tuple[str | None, str | None]:
         if body.purpose == "register":
             if not body.email or not body.phone:
                 raise AuthError(422, "注册验证码需要同时提供邮箱和手机号")
@@ -82,13 +91,45 @@ def create_verification_code(
                 db, store, settings.jwt_secret, recipient, body.phone, settings.verification_code_seconds
             )
             return code, recipient
+        if body.purpose == "reset_password":
+            return request_reset_password_code(
+                db, store, settings.jwt_secret, body.email, body.phone, settings.verification_code_seconds
+            )
         return request_login_code(
             db, store, settings.jwt_secret, body.email, body.phone, settings.verification_code_seconds
         )
 
     code, recipient = _call(issue)
-    _call(lambda: send_verification_email(recipient, code, body.purpose, settings))
-    return CodeResponse(message="验证码已发送，请查收邮件", expires_in=settings.verification_code_seconds)
+    if code is not None and recipient is not None:
+        _call(lambda: send_verification_email(recipient, code, body.purpose, settings))
+    message = (
+        "如果账号存在，验证码已发送至绑定邮箱"
+        if body.purpose == "reset_password"
+        else "验证码已发送，请查收邮件"
+    )
+    return CodeResponse(message=message, expires_in=settings.verification_code_seconds)
+
+
+@router.post("/password-resets", status_code=204)
+def create_password_reset(
+    body: PasswordResetRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    store: CodeStore = Depends(get_code_store),
+) -> None:
+    _no_store(response)
+    settings = get_settings()
+    _call(
+        lambda: reset_password(
+            db,
+            store,
+            settings.jwt_secret,
+            body.email,
+            body.phone,
+            body.new_password,
+            body.code,
+        )
+    )
 
 
 @router.post("/sessions", response_model=TokenResponse, status_code=201)

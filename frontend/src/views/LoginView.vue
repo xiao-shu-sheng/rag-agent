@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 
 import AuthShell from "../components/AuthShell.vue";
+import PasswordResetDialog from "../components/PasswordResetDialog.vue";
 import { useVerificationCode } from "../composables/useVerificationCode";
 import { useAuthStore } from "../stores/auth";
 import { getErrorMessage } from "../utils/errors";
@@ -13,6 +14,7 @@ const router = useRouter();
 const auth = useAuthStore();
 const formRef = ref();
 const accountType = ref("email");
+const resetDialogOpen = ref(false);
 const form = reactive({
   email: typeof route.query.email === "string" ? route.query.email : "",
   phone: "",
@@ -107,6 +109,15 @@ async function handleLogin() {
     ElMessage.error(getErrorMessage(error));
   }
 }
+
+function handlePasswordReset({ accountType: type, account }) {
+  accountType.value = type;
+  form.email = type === "email" ? account : "";
+  form.phone = type === "phone" ? account : "";
+  form.password = "";
+  resetCode();
+  formRef.value?.clearValidate();
+}
 </script>
 
 <template>
@@ -152,7 +163,13 @@ async function handleLogin() {
         />
       </el-form-item>
 
-      <el-form-item label="密码" prop="password">
+      <el-form-item prop="password">
+        <template #label>
+          <div class="password-label">
+            <span>密码</span>
+            <el-button type="primary" link @click="resetDialogOpen = true">忘记密码？</el-button>
+          </div>
+        </template>
         <el-input
           v-model="form.password"
           type="password"
@@ -200,5 +217,28 @@ async function handleLogin() {
     <p class="auth-switch-text">
       还没有账号？<router-link to="/register">立即注册</router-link>
     </p>
+
+    <PasswordResetDialog
+      v-model="resetDialogOpen"
+      :account-type="accountType"
+      :email="form.email"
+      :phone="form.phone"
+      @success="handlePasswordReset"
+    />
   </AuthShell>
 </template>
+
+<style scoped>
+.password-label {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.password-label :deep(.el-button) {
+  height: auto;
+  padding: 0;
+  font-size: 13px;
+}
+</style>

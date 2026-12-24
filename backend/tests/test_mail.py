@@ -52,6 +52,17 @@ class VerificationEmailTests(unittest.TestCase):
         self.assertIn("654321", message.get_content())
 
     @patch("app.services.mail.smtplib.SMTP_SSL")
+    def test_reset_password_code_explains_the_operation(self, smtp_class) -> None:
+        smtp = smtp_class.return_value.__enter__.return_value
+
+        send_verification_email("bound@example.com", "246810", "reset_password", self.settings)
+
+        message = smtp.send_message.call_args.args[0]
+        self.assertIn("重置密码验证码", message["Subject"])
+        self.assertIn("您正在重置 RAG Agent 账号密码。", message.get_content())
+        self.assertIn("246810", message.get_content())
+
+    @patch("app.services.mail.smtplib.SMTP_SSL")
     def test_smtp_failure_is_not_exposed_to_the_client(self, smtp_class) -> None:
         smtp_class.side_effect = smtplib.SMTPException("connection failed")
 

@@ -22,6 +22,12 @@ export async function login(payload) {
   return data;
 }
 
+export async function resetPassword(payload) {
+  await apiClient.post("/auth/password-resets", payload, {
+    skipAuth: true,
+  });
+}
+
 export async function getCurrentUser() {
   const { data } = await apiClient.get("/users/me");
   return data;

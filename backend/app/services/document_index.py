@@ -5,7 +5,7 @@ from langchain_core.documents import Document as TextDocument
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.database.documents import Document
-from app.services.document_parser import parse_document
+from app.services.document_parser import DocumentParseError, parse_document
 
 
 def split_document(document: Document) -> list[TextDocument]:
@@ -32,7 +32,7 @@ def index_document(document: Document, store: Chroma) -> int:
         raise ValueError("文档须先保存到数据库")
     chunks = split_document(document)
     if not chunks:
-        raise ValueError("文档没有可索引的文本")
+        raise DocumentParseError("文档没有可索引的文本，请检查文件内容")
     ids = [f"{document.id}:{i}" for i in range(len(chunks))]
     previous = store.get(where={"document_id": str(document.id)})["ids"]
     store.add_documents(chunks, ids=ids)

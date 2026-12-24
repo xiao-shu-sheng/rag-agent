@@ -1,7 +1,9 @@
 from uuid import UUID
 from datetime import datetime
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -11,7 +13,7 @@ from app.api.deps import get_current_user
 from app.database.models import ChatMessage, ChatSession, SessionEvent, User
 from app.database.checkpoint import checkpoint_store
 from app.database.postgres import get_db
-from app.services.rag import answer_question, create_chat_model, retrieve
+from app.services.rag import answer_question, create_chat_model, retrieve, stream_answer
 from app.services.sessions import create_session, delete_session, list_events, list_messages, list_sessions, rename_session
 from app.services.vector_store import create_vector_store
 from app.services.usage import save_usage
@@ -120,3 +122,58 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
     ])
     db.commit()
     return {"answer": answer, "sources": [doc.metadata for doc in docs]}
+
+
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/sessions/{session_id}/messages/stream")
+def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    session = db.scalar(select(ChatSession).where(
+        ChatSession.id == session_id, ChatSession.user_id == user.id,
+        ChatSession.deleted_at.is_(None),
+    ).with_for_update())
+    if session is None:
+        raise HTTPException(404, "会话不存在")
+    previous = list_messages(db, user.id, session_id)
+    history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
+
+    def generate():
+        committed = False
+        try:
+            docs = retrieve(create_vector_store(), body.question, user.id)
+            if body.web_search:
+                docs.extend(search_web(body.question))
+            sources = [doc.metadata for doc in docs]
+            yield sse("sources", {"sources": sources})
+            answer = None
+            with checkpoint_store() as saver:
+                for kind, text in stream_answer(
+                    create_chat_model(), body.question, history, docs, checkpointer=saver,
+                    thread_id=str(session_id), on_usage=lambda usage: save_usage(db, user.id, usage),
+                ):
+                    if kind == "delta":
+                        yield sse("delta", {"text": text})
+                    elif kind == "answer":
+                        answer = text
+            if answer is None:
+                raise RuntimeError("模型未返回完整回答")
+            db.add_all([
+                ChatMessage(session_id=session_id, role="user", content=body.question),
+                ChatMessage(session_id=session_id, role="assistant", content=answer, sources=sources),
+            ])
+            db.commit()
+            committed = True
+            yield sse("done", {"answer": answer, "sources": sources})
+        except WebSearchError as exc:
+            yield sse("error", {"message": str(exc)})
+        except Exception:
+            yield sse("error", {"message": "问答失败，请检查检索或模型服务"})
+        finally:
+            if not committed:
+                db.rollback()
+
+    return StreamingResponse(generate(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

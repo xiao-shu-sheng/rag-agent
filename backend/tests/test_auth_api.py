@@ -342,6 +342,82 @@ class AuthApiTests(unittest.TestCase):
         self.password = "newsecret123"
         self.assertIn("access_token", self._login(email=self.email))
 
+    def test_password_reset_supports_email_and_phone(self) -> None:
+        self._register()
+        for account_type, new_password in (("email", "newsecret123"), ("phone", "another123")):
+            with self.subTest(account_type=account_type):
+                code_response = self.client.post(
+                    "/api/auth/verification-codes",
+                    json={"purpose": "reset_password", account_type: getattr(self, account_type)},
+                )
+                self.assertEqual(code_response.status_code, 201)
+                self.assertEqual(code_response.headers["cache-control"], "no-store")
+                self.assertNotIn("code", code_response.json())
+                self.assertEqual(self.send_email.call_args.args[0], self.email)
+                self.assertEqual(self.send_email.call_args.args[2], "reset_password")
+                code = self._last_sent_code()
+
+                weak_password = self.client.post(
+                    "/api/auth/password-resets",
+                    json={account_type: getattr(self, account_type), "new_password": "onlyletters", "code": code},
+                )
+                self.assertEqual(weak_password.status_code, 422)
+
+                payload = {account_type: getattr(self, account_type), "new_password": new_password, "code": code}
+                reset_response = self.client.post("/api/auth/password-resets", json=payload)
+                self.assertEqual(reset_response.status_code, 204)
+                self.assertEqual(reset_response.content, b"")
+                self.assertEqual(reset_response.headers["cache-control"], "no-store")
+                self.assertEqual(self.client.post("/api/auth/password-resets", json=payload).status_code, 400)
+
+                user = self.db.scalar(select(User).where(User.email == self.email))
+                self.assertTrue(verify_password(new_password, user.password_hash))
+                self.password = new_password
+                self.assertIn("access_token", self._login(**{account_type: getattr(self, account_type)}))
+
+    def test_password_reset_code_request_does_not_reveal_unknown_accounts(self) -> None:
+        self._register()
+        known = self.client.post(
+            "/api/auth/verification-codes",
+            json={"purpose": "reset_password", "email": self.email},
+        )
+        sent_count = self.send_email.call_count
+        unknown_email = self.client.post(
+            "/api/auth/verification-codes",
+            json={"purpose": "reset_password", "email": "missing@example.com"},
+        )
+        unknown_phone = self.client.post(
+            "/api/auth/verification-codes",
+            json={"purpose": "reset_password", "phone": "13900139000"},
+        )
+
+        self.assertEqual(known.status_code, 201)
+        self.assertEqual(unknown_email.status_code, 201)
+        self.assertEqual(unknown_phone.status_code, 201)
+        self.assertEqual(known.json(), unknown_email.json())
+        self.assertEqual(known.json(), unknown_phone.json())
+        self.assertEqual(known.json()["message"], "如果账号存在，验证码已发送至绑定邮箱")
+        self.assertEqual(self.send_email.call_count, sent_count)
+        unknown_reset = self.client.post(
+            "/api/auth/password-resets",
+            json={"email": "missing@example.com", "new_password": "newsecret123", "code": self._last_sent_code()},
+        )
+        self.assertEqual(unknown_reset.status_code, 400)
+
+    def test_password_reset_rejects_a_login_code(self) -> None:
+        self._register()
+        self.client.post(
+            "/api/auth/verification-codes",
+            json={"purpose": "login", "email": self.email},
+        )
+        response = self.client.post(
+            "/api/auth/password-resets",
+            json={"email": self.email, "new_password": "newsecret123", "code": self._last_sent_code()},
+        )
+        self.assertEqual(response.status_code, 400)
+        user = self.db.scalar(select(User).where(User.email == self.email))
+        self.assertTrue(verify_password(self.password, user.password_hash))
+
     def test_avatar_upload_read_and_delete(self) -> None:
         self._register()
         tokens = self._login(email=self.email)

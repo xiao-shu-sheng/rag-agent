@@ -16,6 +16,35 @@ from app.services.documents import save_document
 
 
 class DocumentApiTests(unittest.TestCase):
+    def test_preview_upload_and_other_user(self) -> None:
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
+                               poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            user = User(id=uuid4(), username="reader", email="reader@example.com",
+                        phone="13800000000", password_hash="test")
+            other = User(id=uuid4(), username="other", email="other@example.com",
+                         phone="13800000001", password_hash="test")
+            db.add_all([user, other])
+            db.commit()
+            document = save_document(db, source="upload", owner_id=user.id, name="a.txt",
+                                     media_type="text/plain", content=b"hello")
+            image = save_document(db, source="upload", owner_id=user.id, name="a.png",
+                                  media_type="image/png", content=b"image")
+            app = FastAPI()
+            app.include_router(router)
+            app.dependency_overrides[get_db] = lambda: db
+            app.dependency_overrides[get_current_user] = lambda: user
+            with TestClient(app) as client:
+                response = client.get(f"/api/documents/{document.id}/preview")
+                self.assertEqual(response.json()["parts"][0]["text"], "hello")
+                response = client.get(f"/api/documents/{image.id}/preview")
+                self.assertEqual(response.headers["content-type"], "image/png")
+                self.assertEqual(response.content, b"image")
+                app.dependency_overrides[get_current_user] = lambda: other
+                self.assertEqual(client.get(f"/api/documents/{document.id}/preview").status_code, 404)
+        engine.dispose()
+
     def test_delete_upload(self) -> None:
         engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
                                poolclass=StaticPool)

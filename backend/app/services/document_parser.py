@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from functools import lru_cache
+import shutil
 import subprocess
 import tempfile
 
@@ -9,12 +11,34 @@ from openpyxl import load_workbook
 from PIL import Image
 from pypdf import PdfReader
 import pytesseract
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 @dataclass(frozen=True)
 class TextPart:
     location: str
     text: str
+
+
+class DocumentParseError(ValueError):
+    pass
+
+
+class OcrSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    tesseract_cmd: str | None = None
+    ocr_languages: str = "chi_sim+eng"
+
+
+@lru_cache
+def configure_ocr() -> str:
+    settings = OcrSettings()
+    command = settings.tesseract_cmd or shutil.which("tesseract")
+    if not command:
+        raise DocumentParseError("未找到 Tesseract，请使用 Docker 部署或配置 TESSERACT_CMD")
+    pytesseract.pytesseract.tesseract_cmd = command
+    return settings.ocr_languages
 
 
 def parse_document(name: str, content: bytes) -> list[TextPart]:
@@ -61,7 +85,15 @@ def parse_document(name: str, content: bytes) -> list[TextPart]:
         finally:
             workbook.close()
     if suffix in {".png", ".jpg", ".jpeg", ".webp"}:
+        languages = configure_ocr()
         with Image.open(stream) as image:
-            text = pytesseract.image_to_string(image, lang="chi_sim+eng")
+            try:
+                text = pytesseract.image_to_string(image, lang=languages)
+            except pytesseract.TesseractNotFoundError as exc:
+                raise DocumentParseError("Tesseract 路径无效，请检查 TESSERACT_CMD") from exc
+            except pytesseract.TesseractError as exc:
+                raise DocumentParseError("OCR 失败，请检查 Tesseract 语言包及图片格式") from exc
+        if not text.strip():
+            raise DocumentParseError("图片中未识别到文字，请上传包含清晰文字的图片")
         return [TextPart("图片", text)]
     raise ValueError(f"暂不支持的文件格式：{suffix}")

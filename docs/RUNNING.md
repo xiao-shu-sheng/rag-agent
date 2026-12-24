@@ -14,7 +14,7 @@ uv sync
 
 根据本机环境编辑 `.env`，填写数据库连接、Redis 地址、模型服务地址、DeepSeek API Key 和 QQ SMTP 配置。已有 `.env` 时保留原文件。
 
-注册和登录验证码通过 QQ 邮箱发送。`QQ_EMAIL` 是发件邮箱，`QQ_EMAIL_AUTH_CODE` 是 QQ 邮箱开启 SMTP 服务后生成的授权码，不是 QQ 密码；`QQ_SMTP_HOST` 通常为 `smtp.qq.com`，`QQ_SMTP_PORT` 通常为 `465`。请勿提交真实 `.env`。
+注册、登录和忘记密码验证码通过 QQ 邮箱发送。`QQ_EMAIL` 是发件邮箱，`QQ_EMAIL_AUTH_CODE` 是 QQ 邮箱开启 SMTP 服务后生成的授权码，不是 QQ 密码；`QQ_SMTP_HOST` 通常为 `smtp.qq.com`，`QQ_SMTP_PORT` 通常为 `465`。请勿提交真实 `.env`。
 
 启动 PostgreSQL、Redis 和 Ollama，准备 BGE-M3 模型。
 
