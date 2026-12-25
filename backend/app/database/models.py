@@ -5,6 +5,7 @@ from sqlalchemy import JSON, BigInteger, Date, DateTime, ForeignKey, Integer, La
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.postgres import Base
+from app.database.voice import VoiceRecording  # Register the referenced table.
 
 
 class User(Base):
@@ -46,6 +47,8 @@ class ChatMessage(Base):
     role: Mapped[str] = mapped_column(String(20))
     content: Mapped[str] = mapped_column(Text)
     sources: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+    voice_recording_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("voice_recordings.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     session: Mapped[ChatSession] = relationship(back_populates="messages")
 

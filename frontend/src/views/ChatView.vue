@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
 import UiIcon from "../components/UiIcon.vue";
+import VoiceMessage from "../components/VoiceMessage.vue";
 import { readEventStream } from "../utils/event-stream";
 
 const sessions = ref([]);
@@ -24,7 +25,8 @@ async function uploadAudio(blob, name) {
   form.append("file", blob, name);
   try {
     const { data } = await api.post("/voice/recordings", form, { timeout: 150000 });
-    question.value = [question.value.trim(), data.text].filter(Boolean).join(" ");
+    if (!data.text?.trim()) { ElMessage.warning("未识别到语音内容"); return; }
+    await ask(data.text, data.id);
   } catch (error) {
     ElMessage.error(error.response?.data?.detail || "语音转写失败");
   } finally { transcribing.value = false; }
@@ -136,20 +138,20 @@ async function create() {
     messages.value = [];
   } catch { ElMessage.error("创建会话失败"); }
 }
-async function ask() {
-  const text = question.value.trim();
+async function ask(input = question.value, voiceId = null) {
+  const text = input.trim();
   if (!text || !selected.value || busy.value) return;
   busy.value = true;
   const sessionId = selected.value;
-  messages.value.push({ role: "user", content: text });
+  messages.value.push({ role: "user", content: text, voice_recording_id: voiceId });
   messages.value.push({ role: "assistant", content: "", sources: [], streaming: true });
   const reply = messages.value[messages.value.length - 1];
-  question.value = "";
+  if (!voiceId) question.value = "";
   await scrollToEnd();
   let completed = false;
   try {
     const { data } = await api.post(`/chat/sessions/${sessionId}/messages/stream`,
-      { question: text, web_search: webSearch.value },
+      { question: text, web_search: webSearch.value, voice_recording_id: voiceId },
       { adapter: "fetch", responseType: "stream", timeout: 120000 });
     await readEventStream(data, (event, payload) => {
       if (event === "sources") reply.sources = payload.sources;
@@ -178,9 +180,9 @@ onMounted(load);
 <template>
   <main class="chat-layout">
     <aside class="chat-sessions">
-      <el-button data-track="create" :disabled="busy" @click="create">＋ 新建会话</el-button>
+      <el-button data-track="create" :disabled="busy || transcribing || recording" @click="create">＋ 新建会话</el-button>
       <p v-if="!sessions.length">暂无会话</p>
-      <button v-for="item in sessions" :key="item.id" :disabled="busy"
+      <button v-for="item in sessions" :key="item.id" :disabled="busy || transcribing || recording"
               :class="{ active: selected === item.id }" @click="selectSession(item.id)">
         {{ item.title }}
       </button>
@@ -189,8 +191,8 @@ onMounted(load);
       <header class="chat-toolbar">
         <strong>{{ sessions.find(item => item.id === selected)?.title || "知识库问答" }}</strong>
         <div v-if="selected">
-          <el-button :disabled="busy" @click="rename(selected)">修改标题</el-button>
-          <el-button :disabled="busy" @click="remove(selected)">删除</el-button>
+          <el-button :disabled="busy || transcribing || recording" @click="rename(selected)">修改标题</el-button>
+          <el-button :disabled="busy || transcribing || recording" @click="remove(selected)">删除</el-button>
         </div>
       </header>
       <div ref="messageList" class="chat-messages" aria-live="polite">
@@ -201,7 +203,8 @@ onMounted(load);
         </div>
         <article v-for="(message, i) in messages" :key="i" class="message" :class="message.role">
           <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
-          <p>{{ message.content }}<span v-if="message.streaming" class="stream-cursor">▍</span></p>
+          <VoiceMessage v-if="message.voice_recording_id" :recording-id="message.voice_recording_id" :text="message.content" />
+          <p v-else>{{ message.content }}<span v-if="message.streaming" class="stream-cursor">▍</span></p>
           <small v-if="message.failed" class="reply-error">回答未完成，请重新提问。</small>
           <small v-for="(source, n) in message.sources || []" :key="n">
             [{{ n + 1 }}]
@@ -221,7 +224,7 @@ onMounted(load);
         <el-button :disabled="busy || recording || transcribing || !selected"
                    @click="audioPicker?.click()">上传音频</el-button>
         <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim() || recording || transcribing"
-                   @click="ask">发送</el-button>
+                   @click="ask()">发送</el-button>
       </div>
     </section>
   </main>

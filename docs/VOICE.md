@@ -34,3 +34,7 @@ FFMPEG_CMD=ffmpeg
 ```
 
 已有数据库执行一次 migrations/011_voice_recordings.sql。启动后端后在问答页测试。浏览器录音需要 HTTPS 或 localhost。单次录音上限 10 MB、5 分钟。
+
+## 聊天消息
+
+录音停止或上传音频后，服务端转写并使用文本生成回答。聊天中保留音频消息，可播放并展开查看转写。历史会话也可播放。已有数据库需要执行 migrations/012_message_voice.sql。

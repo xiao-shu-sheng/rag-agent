@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
+from uuid import UUID
 from pathlib import Path
 from sqlalchemy.orm import Session
 
@@ -9,6 +11,16 @@ from app.database.voice import VoiceRecording
 from app.services.speech import SpeechError, transcribe
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
+
+
+@router.get("/recordings/{recording_id}")
+def play_voice(recording_id: UUID, user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    recording = db.get(VoiceRecording, recording_id)
+    if recording is None or recording.user_id != user.id:
+        raise HTTPException(404, "录音不存在")
+    return Response(recording.content, media_type=recording.media_type,
+                    headers={"Cache-Control": "no-store"})
 
 
 @router.post("/recordings", status_code=201)

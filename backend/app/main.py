@@ -62,7 +62,7 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
         "voice_recordings": {"user_id", "content", "transcript", "media_type"},
         "document_reads": {"document_id"},
         "chat_sessions": {"deleted_at"},
-        "chat_messages": {"sources"},
+        "chat_messages": {"sources", "voice_recording_id"},
         "session_events": {"action"},
     }
     tables = set(inspector.get_table_names())

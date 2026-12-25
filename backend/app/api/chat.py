@@ -13,6 +13,7 @@ from app.api.deps import get_current_user
 from app.database.models import ChatMessage, ChatSession, SessionEvent, User
 from app.database.checkpoint import checkpoint_store
 from app.database.postgres import get_db
+from app.database.voice import VoiceRecording
 from app.services.llm import create_chat_model
 from app.services.model_settings import ModelConfigurationError, resolve_model
 from app.services.rag import answer_question, retrieve, stream_answer
@@ -32,6 +33,7 @@ class NewSession(BaseModel):
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     web_search: bool = False
+    voice_recording_id: UUID | None = None
 
 
 class SessionTitle(BaseModel):
@@ -47,6 +49,16 @@ def find_session(db: Session, user_id: UUID, session_id: UUID) -> ChatSession:
     if session is None or session.user_id != user_id or session.deleted_at is not None:
         raise HTTPException(404, "会话不存在")
     return session
+
+
+def validate_voice(db: Session, user_id: UUID, recording_id: UUID | None) -> None:
+    if recording_id is None:
+        return
+    recording = db.get(VoiceRecording, recording_id)
+    if recording is None or recording.user_id != user_id:
+        raise HTTPException(404, "录音不存在")
+    if not recording.transcript:
+        raise HTTPException(422, "录音尚未完成转写")
 
 
 @router.post("/sessions", status_code=201)
@@ -90,7 +102,7 @@ def messages(session_id: UUID, user: User = Depends(get_current_user),
              db: Session = Depends(get_db)):
     find_session(db, user.id, session_id)
     return [{"role": m.role, "content": m.content, "created_at": m.created_at,
-             "sources": m.sources or []}
+             "sources": m.sources or [], "voice_recording_id": m.voice_recording_id}
             for m in list_messages(db, user.id, session_id)]
 
 
@@ -103,6 +115,7 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
     ).with_for_update())
     if session is None:
         raise HTTPException(404, "会话不存在")
+    validate_voice(db, user.id, body.voice_recording_id)
     previous = list_messages(db, user.id, session_id)
     history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
     try:
@@ -124,7 +137,8 @@ def ask(session_id: UUID, body: Question, user: User = Depends(get_current_user)
     except Exception as exc:
         raise HTTPException(503, "检索或模型服务暂不可用") from exc
     db.add_all([
-        ChatMessage(session_id=session_id, role="user", content=body.question),
+        ChatMessage(session_id=session_id, role="user", content=body.question,
+                    voice_recording_id=body.voice_recording_id),
         ChatMessage(session_id=session_id, role="assistant", content=answer,
                     sources=[doc.metadata for doc in docs]),
     ])
@@ -145,6 +159,7 @@ def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_curren
     ).with_for_update())
     if session is None:
         raise HTTPException(404, "会话不存在")
+    validate_voice(db, user.id, body.voice_recording_id)
     previous = list_messages(db, user.id, session_id)
     history = [(HumanMessage if m.role == "user" else AIMessage)(content=m.content) for m in previous]
 
@@ -173,7 +188,8 @@ def ask_stream(session_id: UUID, body: Question, user: User = Depends(get_curren
             if answer is None:
                 raise RuntimeError("模型未返回完整回答")
             db.add_all([
-                ChatMessage(session_id=session_id, role="user", content=body.question),
+                ChatMessage(session_id=session_id, role="user", content=body.question,
+                            voice_recording_id=body.voice_recording_id),
                 ChatMessage(session_id=session_id, role="assistant", content=answer, sources=sources),
             ])
             db.commit()
