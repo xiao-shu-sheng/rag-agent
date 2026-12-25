@@ -1,17 +1,32 @@
 <script setup>
-import { rangeOptions } from "../utils/time-range";
-defineProps({ modelValue: { type: String, default: "today" } });
-defineEmits(["update:modelValue", "change"]);
+import { computed } from "vue";
+import { rangeOptions, timeRange, datesToRange, rangeToDates } from "../utils/time-range";
+
+const props = defineProps({ modelValue: { type: Object, default: () => timeRange() } });
+const emit = defineEmits(["update:modelValue", "change"]);
+const dates = computed({
+  get: () => rangeToDates(props.modelValue),
+  set: value => {
+    const range = datesToRange(value);
+    if (range) emit("update:modelValue", range);
+  },
+});
+const shortcuts = rangeOptions.map(option => ({
+  text: option.label,
+  value: () => rangeToDates(timeRange(option.value)),
+}));
+function changed(value) {
+  const range = datesToRange(value);
+  if (range) emit("change", range);
+}
 </script>
 
 <template>
-  <el-select :model-value="modelValue" aria-label="时间范围" class="time-select"
-             @update:model-value="$emit('update:modelValue', $event)" @change="$emit('change', $event)">
-    <el-option v-for="option in rangeOptions" :key="option.value"
-               :label="option.label" :value="option.value" />
-  </el-select>
+  <el-date-picker v-model="dates" type="datetimerange" :shortcuts="shortcuts"
+                  :clearable="false" start-placeholder="开始日期时间" end-placeholder="结束日期时间"
+                  range-separator="至" class="time-range-picker" @change="changed" />
 </template>
 
 <style scoped>
-.time-select { width: 110px; }
+.time-range-picker { width: min(380px, 100%); }
 </style>

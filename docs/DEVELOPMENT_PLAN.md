@@ -399,3 +399,9 @@
 - 新增 mobile 目录，使用 Expo、TypeScript、原生组件及 SF Symbols。
 - 接入账户、问答、语音、文档、统计与设置接口。
 - TypeScript 检查、流式解析测试及 iOS Metro 导出通过。真机视觉和录音联调待验收。
+
+### Web 日期时间范围选择
+
+- 通用时间筛选改用 Element Plus DatePicker 的 datetimerange。
+- 保留当天、一周、当月、半年快捷项，支持自定义起止日期时间。
+- 列表和账户统计统一传递 ISO 时间边界。前端 6 项测试及构建通过。

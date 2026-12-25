@@ -8,19 +8,19 @@ const props = defineProps({
   placeholder: { type: String, default: "输入关键词" },
 });
 const emit = defineEmits(["search", "reset"]);
-const form = reactive({ keyword: "", range: "today" });
+const form = reactive({ keyword: "", range: timeRange() });
 for (const field of props.fields) form[field.key] = field.defaultValue ?? "";
 
 function search() {
   const { range, ...values } = form;
-  emit("search", { ...values, keyword: form.keyword.trim(), ...timeRange(range) });
+  emit("search", { ...values, keyword: form.keyword.trim(), ...range });
 }
 function reset() {
   form.keyword = "";
-  form.range = "today";
+  form.range = timeRange();
   for (const field of props.fields) form[field.key] = field.defaultValue ?? "";
   const { range, ...values } = form;
-  emit("reset", { ...values, ...timeRange(range) });
+  emit("reset", { ...values, ...range });
 }
 </script>
 

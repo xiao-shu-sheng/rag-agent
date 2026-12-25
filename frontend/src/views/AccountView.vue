@@ -16,7 +16,7 @@ const tokenChart = ref(null);
 const totals = ref({ pages: [], input_tokens: 0, output_tokens: 0, models: [] });
 const loading = ref(true);
 const failed = ref(false);
-const range = ref("today");
+const range = ref(timeRange());
 let disposed = false;
 const labels = {
   "/account": "账户统计", "/chat": "知识库问答", "/chat/events": "会话操作记录",
@@ -33,7 +33,7 @@ async function loadStats() {
   loading.value = true;
   failed.value = false;
   try {
-    const { data } = await api.get("/activity/statistics", { params: timeRange(range.value) });
+    const { data } = await api.get("/activity/statistics", { params: range.value });
     if (disposed || current !== request) return;
     totals.value = data;
     if (!charts.length) charts = [echarts.init(pageChart.value), echarts.init(tokenChart.value)];
