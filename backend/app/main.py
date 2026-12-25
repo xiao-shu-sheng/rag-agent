@@ -13,6 +13,7 @@ from app.api.documents import router as documents_router
 from app.api.chat import router as chat_router
 from app.api.model_settings import router as model_settings_router
 from app.api.users import router as users_router
+from app.api.voice import router as voice_router
 from app.database.postgres import close_database, get_db
 from app.observability import RequestLoggingMiddleware, configure_logging
 
@@ -32,6 +33,7 @@ app.include_router(auth_router)
 app.include_router(activity_router)
 app.include_router(model_settings_router)
 app.include_router(users_router)
+app.include_router(voice_router)
 app.include_router(documents_router)
 app.include_router(chat_router)
 
@@ -57,6 +59,7 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
         "user_model_credentials": {"user_id", "provider", "encrypted_api_key", "key_hint"},
         "users": {"nickname", "hobbies", "birth_date", "bio", "avatar_content", "avatar_media_type"},
         "documents": {"index_status", "chunk_count", "deleted_at"},
+        "voice_recordings": {"user_id", "content", "transcript", "media_type"},
         "document_reads": {"document_id"},
         "chat_sessions": {"deleted_at"},
         "chat_messages": {"sources"},

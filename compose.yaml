@@ -13,6 +13,8 @@ x-backend-env: &backend-env
   DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY in .env.docker}
   DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
   SERP_API_KEY: ${SERP_API_KEY:-}
+  SHERPA_MODEL_DIR: /models/sense-voice
+  SHERPA_NUM_THREADS: ${SHERPA_NUM_THREADS:-2}
 
 services:
   postgres:
@@ -72,6 +74,7 @@ services:
     environment: *backend-env
     volumes:
       - chroma_data:/data/chroma
+      - ./models/sense-voice:/models/sense-voice:ro
       - backend_logs:/app/logs
     depends_on:
       checkpoint-init:

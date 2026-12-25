@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim libreoffice \
+    tesseract-ocr tesseract-ocr-eng tesseract-ocr-chi-sim libreoffice ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

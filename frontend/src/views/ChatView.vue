@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
 import UiIcon from "../components/UiIcon.vue";
@@ -11,6 +11,71 @@ const messages = ref([]);
 const question = ref("");
 const webSearch = ref(false);
 const busy = ref(false);
+const recording = ref(false);
+const transcribing = ref(false);
+const audioPicker = ref(null);
+let recorder;
+let microphone;
+let disposed = false;
+
+async function uploadAudio(blob, name) {
+  transcribing.value = true;
+  const form = new FormData();
+  form.append("file", blob, name);
+  try {
+    const { data } = await api.post("/voice/recordings", form, { timeout: 150000 });
+    question.value = [question.value.trim(), data.text].filter(Boolean).join(" ");
+  } catch (error) {
+    ElMessage.error(error.response?.data?.detail || "语音转写失败");
+  } finally { transcribing.value = false; }
+}
+
+function selectAudio(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (file) uploadAudio(file, file.name);
+}
+
+async function toggleRecording() {
+  if (recording.value) {
+    recorder.stop();
+    recording.value = false;
+    return;
+  }
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    audioPicker.value?.click();
+    return;
+  }
+  try {
+    microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (disposed) { microphone.getTracks().forEach(track => track.stop()); return; }
+    const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"]
+      .find(type => MediaRecorder.isTypeSupported(type));
+    recorder = mime ? new MediaRecorder(microphone, { mimeType: mime }) : new MediaRecorder(microphone);
+    const chunks = [];
+    const current = recorder;
+    current.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    current.onstop = async () => {
+      microphone?.getTracks().forEach(track => track.stop());
+      recording.value = false;
+      if (disposed || !chunks.length) return;
+      const type = current.mimeType.split(";")[0];
+      const extension = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
+      await uploadAudio(new Blob(chunks, { type }), `recording.${extension}`);
+    };
+    current.start();
+    recording.value = true;
+  } catch {
+    microphone?.getTracks().forEach(track => track.stop());
+    ElMessage.error("无法访问麦克风");
+  }
+}
+
+onBeforeUnmount(() => {
+  disposed = true;
+  if (recorder?.state === "recording") recorder.stop();
+  microphone?.getTracks().forEach(track => track.stop());
+});
 const messageList = ref(null);
 async function scrollToEnd() {
   await nextTick();
@@ -149,7 +214,13 @@ onMounted(load);
       <div class="composer">
         <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
         <el-checkbox v-model="webSearch">联网搜索</el-checkbox>
-        <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim()"
+        <el-button :loading="transcribing" :disabled="busy || transcribing || !selected"
+                   @click="toggleRecording">{{ recording ? "停止录音" : "语音输入" }}</el-button>
+        <input ref="audioPicker" type="file" accept=".webm,.mp4,.m4a,.wav,.ogg,audio/*"
+               hidden @change="selectAudio" />
+        <el-button :disabled="busy || recording || transcribing || !selected"
+                   @click="audioPicker?.click()">上传音频</el-button>
+        <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim() || recording || transcribing"
                    @click="ask">发送</el-button>
       </div>
     </section>
