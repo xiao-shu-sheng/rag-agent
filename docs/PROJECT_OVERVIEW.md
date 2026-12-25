@@ -52,6 +52,7 @@ LangGraph 负责 Agent 执行和会话上下文管理。
 - 聊天消息
 - LangGraph Checkpoint
 - 知识库文档元数据
+- 文档原文、查阅记录、语音录音及转写结果
 
 ### Redis（6379）
 
@@ -79,6 +80,8 @@ Redis 不作为聊天记录的唯一存储。
 后端必须验证会话所属用户，防止不同用户访问彼此的聊天记录。
 
 聊天记录和 LangGraph Checkpoint 分别持久化到 PostgreSQL。
+
+语音输入通过浏览器录音或文件上传提交到后端。FFmpeg 将音频解码为单声道 16 kHz 数据，sherpa-onnx SenseVoice 在本地转写。聊天消息关联录音，历史会话可播放音频并查看转写。转写文本进入常规 RAG 问答流程，回答通过 SSE 输出。部署和模型准备见 [语音指南](VOICE.md)。
 
 ## 6. 初始知识库
 

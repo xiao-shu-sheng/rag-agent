@@ -12,6 +12,8 @@ Copy-Item .env.docker.example .env.docker
 
 填写 PostgreSQL、应用、QQ 邮件和 DeepSeek 所需配置。数据库密码会用于连接 URI，需使用 URL 可直接表示的值。不要提交真实的 `.env.docker`。
 
+语音问答需要在项目根目录准备 `models/sense-voice/model.int8.onnx` 和 `tokens.txt`。下载命令见 [语音指南](VOICE.md)。Compose 会将该目录只读挂载到后端。
+
 ## 启动
 
 ```powershell
@@ -41,6 +43,8 @@ docker compose --env-file .env.docker down
 数据库初始化脚本仅在空数据卷首次启动时执行。已有部署升级时，先备份，再按顺序执行尚未应用的迁移。当前没有自动迁移版本记录。删除卷会丢失持久化数据。
 
 模型设置功能需要 `010_model_settings.sql`。已有数据卷升级时手工执行该脚本，随后重新构建后端和前端。用户 API Key 的加密密钥由 `JWT_SECRET` 派生，升级时应保持该值不变。
+
+语音功能还需要按顺序执行尚未应用的 `011_voice_recordings.sql` 和 `012_message_voice.sql`。
 
 ## 手工验证
 

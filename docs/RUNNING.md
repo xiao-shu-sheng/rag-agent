@@ -54,6 +54,10 @@ npm run dev
 
 打开 http://localhost:5173 。在账户中心进入文档管理或知识库问答。后端存活接口为 http://localhost:8000/health ，数据库与迁移就绪接口为 http://localhost:8000/ready 。如果 `/ready` 返回 503，应先检查数据库连接和未执行的迁移，再使用业务接口。
 
+## 语音问答
+
+按 [VOICE.md](VOICE.md) 准备 SenseVoice 模型和 FFmpeg。已有库需依次执行尚未完成的 `011_voice_recordings.sql` 和 `012_message_voice.sql`。浏览器录音需要 HTTPS 或 localhost。
+
 ## 模型设置
 
 登录后进入“设置 → 模型设置”，可选择 DeepSeek、OpenAI 或 Gemini。每个用户独立保存模型偏好和各提供商的 API Key，问答、流式问答及操作分析报告共用该配置；未保存偏好时使用 `DEEPSEEK_API_KEY` 和 `DEEPSEEK_MODEL` 指定的项目默认 DeepSeek。

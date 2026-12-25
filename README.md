@@ -8,6 +8,9 @@
 - **RAG 问答**：使用 BGE-M3 生成向量，通过 Chroma 检索相关片段，由 LangGraph 编排 DeepSeek 问答并展示来源。
 - **联网搜索**：可在问答页开启 SerpApi 搜索，将搜索摘要和链接作为补充来源。
 - **会话管理**：创建、切换、改名和删除会话，查看操作记录。聊天消息和 Checkpoint 保存到 PostgreSQL。
+- **语音问答**：录音或上传音频后，使用本地 sherpa-onnx SenseVoice 转写并生成回答。聊天中可播放音频、查看转写，历史消息保留录音。
+- **文档预览**：图片和 PDF 支持浏览器预览，Office 文档展示提取文本。
+- **模型设置**：用户可选择 DeepSeek、OpenAI 或 Gemini，未设置时使用项目默认模型。
 - **文档解析**：支持 Markdown、TXT、PDF、Word、Excel 和图片文字识别。旧版 Office 文件转换需要 LibreOffice，图片 OCR 需要 Tesseract。
 - **统计分析**：可选的页面操作统计、停留时长、模型 Token 用量图表，以及按时间范围生成的分析报告。
 
@@ -20,6 +23,7 @@
 | 数据 | PostgreSQL、Redis |
 | 前端 | Vue 3、Vite、Pinia、Vue Router、Element Plus、Axios、ECharts |
 | 文档 | pypdf、python-docx、openpyxl、Pillow、Tesseract、LibreOffice |
+| 语音 | sherpa-onnx、SenseVoice INT8、FFmpeg |
 | 工具 | uv、unittest、Node.js |
 
 ## 目录
@@ -52,6 +56,8 @@ ollama pull bge-m3
 ```
 
 根据本机环境填写 `backend/.env`。真实配置文件请保留在本地。启动所需服务，按 [本地启动与测试指南](docs/RUNNING.md) 初始化数据库和 LangGraph Checkpoint。
+
+使用语音问答前，请按 [语音配置指南](docs/VOICE.md) 下载 SenseVoice 模型并安装 FFmpeg。Docker 镜像已包含 FFmpeg，模型目录需单独挂载。
 
 在 `backend` 目录启动后端。
 
@@ -103,6 +109,8 @@ npm run build
 - [开发进度](docs/DEVELOPMENT_PLAN.md)
 - [日志使用](docs/LOGGING.md)
 - [Docker Compose 部署](docs/DOCKER.md)
+- [语音识别与聊天](docs/VOICE.md)
+- [图片 OCR](docs/OCR.md)
 
 ## License
 
