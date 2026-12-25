@@ -44,6 +44,8 @@ LICENSE             MIT 许可证
 
 使用 Docker 一键部署请参阅 [Docker Compose 部署指南](docs/DOCKER.md)。
 
+React Native 移动客户端的启动和验证步骤见 [mobile/README.md](mobile/README.md)。
+
 准备 Python 3.12.10 或更新版本、uv、Node.js、PostgreSQL、Redis 和 Ollama。使用图片识别或旧版 Office 文档时，还需安装对应的系统工具。
 
 在项目根目录打开 PowerShell。

@@ -1,0 +1,77 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Image, Modal, Text, View } from 'react-native';
+import { json } from './api';
+import * as Sharing from 'expo-sharing';
+import { cacheResponse, fileForm, pickFile, shareFile } from './files';
+import { Button, Card, Empty, Field, Loading, Page, Segments, bounds, errorText, query, ranges, styles } from './ui';
+
+const modes = [{id:'uploads',label:'我的上传'},{id:'defaults',label:'默认文档'},{id:'history',label:'查阅记录'}];
+const labels: Record<string,string> = { pending:'待索引', processing:'处理中', ready:'已完成', failed:'失败' };
+export default function DocumentsScreen() {
+  const [mode,setMode] = useState('uploads'), [range,setRange] = useState('day');
+  const [keyword,setKeyword] = useState(''), [filter,setFilter] = useState('');
+  const [status,setStatus] = useState(''), [rows,setRows] = useState<any[]>([]);
+  const [loading,setLoading] = useState(false), [preview,setPreview] = useState<any>(null);
+  const fail = (e: unknown) => Alert.alert('提示', errorText(e));
+  async function load() {
+    setLoading(true);
+    try { setRows(await json('/documents/' + mode + query({ ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))); }
+    catch (e) { fail(e); } finally { setLoading(false); }
+  }
+  useEffect(() => {
+    let active = true;
+    json('/documents/' + mode + query({ ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))
+      .then(data => { if (active) setRows(data); }).catch(e => { if (active) fail(e); });
+    return () => { active = false; };
+  }, [mode,range,filter,status]);
+  async function upload() {
+    try { const file = await pickFile(); if (file) {
+      setLoading(true); await json('/documents','POST',fileForm(file)); await load();
+    } } catch (e) { fail(e); } finally { setLoading(false); }
+  }
+  async function view(row:any) {
+    const id = row.id || row.document_id;
+    try {
+      const ext = row.name.split('.').pop().toLowerCase();
+      if (['png','jpg','jpeg','webp','pdf'].includes(ext)) {
+        const uri = await cacheResponse('/documents/' + id + '/preview', row.name);
+        if (ext === 'pdf') { await Sharing.shareAsync(uri); return; }
+        setPreview({ name:row.name, uri });
+      } else {
+        const data = await json('/documents/' + id + '/preview'); setPreview({name:row.name, parts:data.parts});
+      }
+    } catch(e) { fail(e); }
+  }
+  async function remove(id:string) {
+    Alert.alert('删除文档','同时删除向量索引。',[{text:'取消'},{text:'删除',style:'destructive',onPress:async () => {
+      try { await json('/documents/' + id,'DELETE'); await load(); } catch(e) { fail(e); }
+    }}]);
+  }
+  async function retry(id:string) { try { await json('/documents/' + id + '/index','PUT'); await load(); } catch(e) { fail(e); await load(); } }
+  return <Page title="知识库">
+    <Segments options={modes} value={mode} onChange={v => {setMode(v); setStatus('');}} />
+    {mode === 'uploads' && <Button title="选择并上传文档" onPress={upload} />}
+    <Card><Field label="文件名" value={keyword} onChange={setKeyword} />
+      <Segments options={ranges} value={range} onChange={setRange} />
+      {mode !== 'history' && <Segments value={status} onChange={setStatus} options={[{id:'',label:'全部'},...Object.entries(labels).map(([id,label]) => ({id,label}))]} />}
+      <View style={styles.row}><Button title="搜索" onPress={() => setFilter(keyword.trim())} />
+        <Button secondary title="重置" onPress={() => {setKeyword(''); setFilter(''); setStatus(''); setRange('day');}} /></View>
+    </Card>
+    {loading ? <Loading /> : !rows.length ? <Empty /> : rows.map((row,i) => <Card key={row.id || i}>
+      <Text style={styles.heading}>{row.name}</Text>
+      <Text style={styles.muted}>{row.created_at || row.read_at} {labels[row.index_status] || ''}</Text>
+      {!row.deleted && <View style={{flexDirection:'row', flexWrap:'wrap', gap:8}}>
+        <Button secondary title="预览" onPress={() => view(row)} />
+        <Button secondary title="下载" onPress={() => shareFile('/documents/' + (row.id || row.document_id),row.name).catch(fail)} />
+        {mode === 'uploads' && <Button danger title="删除" onPress={() => remove(row.id)} />}
+        {mode === 'uploads' && ['failed','pending'].includes(row.index_status) && <Button secondary title="重试" onPress={() => retry(row.id)} />}
+      </View>}
+    </Card>)}
+    <Modal visible={!!preview} animationType="slide" onRequestClose={() => setPreview(null)}>
+      <Page title={preview?.name || '预览'}><Button secondary title="关闭" onPress={() => setPreview(null)} />
+        {preview?.uri && <Image source={{uri:preview.uri}} resizeMode="contain" style={{width:'100%',height:400}} />}
+        {preview?.parts?.map((p:any,i:number) => <Card key={i}><Text style={styles.heading}>{p.location}</Text><Text selectable style={styles.text}>{p.text}</Text></Card>)}
+      </Page>
+    </Modal>
+  </Page>;
+}

@@ -393,3 +393,9 @@
 
 - 更新 README、项目设计、运行与 Docker 指南中的语音问答说明。
 - 语音指南补充 INT8 模型下载、目录挂载及 011、012 迁移步骤。
+
+### React Native 客户端
+
+- 新增 mobile 目录，使用 Expo、TypeScript、原生组件及 SF Symbols。
+- 接入账户、问答、语音、文档、统计与设置接口。
+- TypeScript 检查、流式解析测试及 iOS Metro 导出通过。真机视觉和录音联调待验收。
