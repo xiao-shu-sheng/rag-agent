@@ -113,6 +113,7 @@ npm run build
 - [Docker Compose 部署](docs/DOCKER.md)
 - [语音识别与聊天](docs/VOICE.md)
 - [图片 OCR](docs/OCR.md)
+- [对话上下文压缩](docs/CONTEXT_COMPRESSION.md)
 
 ## License
 

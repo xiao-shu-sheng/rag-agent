@@ -4,6 +4,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, Sys
 from langchain_chroma import Chroma
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.types import Overwrite
+from app.services.context_compression import compress_history
 
 
 def retrieve(store: Chroma, question: str, user_id: UUID):
@@ -40,7 +41,7 @@ def answer_question(model, question: str, history: list, documents: list,
     compiled = build_graph(model, documents, checkpointer, on_usage)
     config = {"configurable": {"thread_id": thread_id}} if checkpointer else None
     # The chat table is authoritative if a previous checkpoint outlived a failed commit.
-    messages = [*history, HumanMessage(content=question)]
+    messages = [*compress_history(model, history, on_usage), HumanMessage(content=question)]
     result = compiled.invoke(
         {"messages": Overwrite(messages) if checkpointer else messages}, config=config,
     )
@@ -51,7 +52,7 @@ def stream_answer(model, question: str, history: list, documents: list, *,
                   checkpointer=None, thread_id: str | None = None, on_usage=None):
     compiled = build_graph(model, documents, checkpointer, on_usage)
     config = {"configurable": {"thread_id": thread_id}} if checkpointer else None
-    messages = [*history, HumanMessage(content=question)]
+    messages = [*compress_history(model, history, on_usage), HumanMessage(content=question)]
     inputs = {"messages": Overwrite(messages) if checkpointer else messages}
     for mode, payload in compiled.stream(inputs, config=config, stream_mode=["messages", "values"]):
         if mode == "messages":
