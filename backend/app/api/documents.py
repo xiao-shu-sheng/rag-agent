@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 from datetime import datetime, timezone
 
@@ -21,6 +22,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
+reads_router = APIRouter(prefix="/api/document-reads", tags=["document-reads"])
 
 
 def document_info(document: Document) -> dict[str, str | int]:
@@ -29,13 +31,16 @@ def document_info(document: Document) -> dict[str, str | int]:
             "chunk_count": document.chunk_count}
 
 
-@router.get("/defaults")
-def defaults(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
+@router.get("")
+def documents(source: Literal["upload", "default"] = "upload", keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
              start: datetime | None = None, end: datetime | None = None,
              user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     start, end = time_bounds(start, end)
-    query = select(Document).where(Document.source == "default", Document.deleted_at.is_(None),
-                                   Document.created_at >= start, Document.created_at < end)
+    if source == "upload":
+        return [document_info(item) for item in list_uploads(db, user.id, keyword, status, start, end)]
+    query = select(Document).where(Document.source == "default", Document.deleted_at.is_(None))
+    if start is not None and end is not None:
+        query = query.where(Document.created_at >= start, Document.created_at < end)
     if keyword.strip():
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     if status:
@@ -44,23 +49,16 @@ def defaults(keyword: str = Query("", max_length=200), status: str = Query("", m
     return [document_info(item) for item in documents]
 
 
-@router.get("/uploads")
-def uploads(keyword: str = Query("", max_length=200), status: str = Query("", max_length=20),
-            start: datetime | None = None, end: datetime | None = None,
-            user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    start, end = time_bounds(start, end)
-    return [document_info(item) for item in list_uploads(db, user.id, keyword, status, start, end)]
-
-
-@router.get("/history")
+@reads_router.get("")
 def history(keyword: str = Query("", max_length=200), start: datetime | None = None,
             end: datetime | None = None, user: User = Depends(get_current_user),
             db: Session = Depends(get_db)):
     start, end = time_bounds(start, end)
     query = (select(DocumentRead, Document.name, Document.deleted_at)
                       .join(Document, Document.id == DocumentRead.document_id)
-                      .where(DocumentRead.user_id == user.id, DocumentRead.read_at >= start,
-                             DocumentRead.read_at < end))
+                      .where(DocumentRead.user_id == user.id))
+    if start is not None and end is not None:
+        query = query.where(DocumentRead.read_at >= start, DocumentRead.read_at < end)
     if keyword.strip():
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     rows = db.execute(query.order_by(DocumentRead.read_at.desc(), DocumentRead.id))

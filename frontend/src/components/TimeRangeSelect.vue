@@ -7,6 +7,10 @@ const emit = defineEmits(["update:modelValue", "change"]);
 const dates = computed({
   get: () => rangeToDates(props.modelValue),
   set: value => {
+    if (!value) {
+      emit("update:modelValue", null);
+      return;
+    }
     const range = datesToRange(value);
     if (range) emit("update:modelValue", range);
   },
@@ -16,6 +20,10 @@ const shortcuts = rangeOptions.map(option => ({
   value: () => rangeToDates(timeRange(option.value)),
 }));
 function changed(value) {
+  if (!value) {
+    emit("change", null);
+    return;
+  }
   const range = datesToRange(value);
   if (range) emit("change", range);
 }
@@ -23,7 +31,7 @@ function changed(value) {
 
 <template>
   <el-date-picker v-model="dates" type="datetimerange" :shortcuts="shortcuts"
-                  :clearable="false" start-placeholder="开始日期时间" end-placeholder="结束日期时间"
+                  clearable start-placeholder="开始日期时间" end-placeholder="结束日期时间"
                   range-separator="至" class="time-range-picker" @change="changed" />
 </template>
 

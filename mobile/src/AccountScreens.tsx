@@ -41,7 +41,7 @@ export function Activity({ enabled, toggle }: { enabled:boolean; toggle:() => vo
 export function SessionEvents() {
   const [range,setRange] = useState('day'), [keyword,setKeyword] = useState(''), [filter,setFilter] = useState('');
   const [rows,setRows] = useState<any[]>([]);
-  useEffect(() => { json('/chat/events' + query({...bounds(range),keyword:filter})).then(setRows).catch(fail); }, [range,filter]);
+  useEffect(() => { json('/chat/session-events' + query({...bounds(range),keyword:filter})).then(setRows).catch(fail); }, [range,filter]);
   return <Page title="会话操作记录"><Card><Field label="会话标题" value={keyword} onChange={setKeyword} />
     <Segments options={ranges} value={range} onChange={setRange} />
     <View style={styles.row}><Button title="搜索" onPress={() => setFilter(keyword)} /><Button secondary title="重置" onPress={() => {setKeyword('');setFilter('');setRange('day');}} /></View></Card>

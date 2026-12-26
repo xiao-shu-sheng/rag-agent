@@ -36,7 +36,10 @@ function reset(values) {
 
 async function refresh() {
   try {
-    const { data } = await api.get(`/documents/${props.mode}`, { params: filters.value });
+    const path = props.mode === "history" ? "/document-reads" : "/documents";
+    const params = props.mode === "history" ? filters.value :
+      { ...filters.value, source: props.mode === "uploads" ? "upload" : "default" };
+    const { data } = await api.get(path, { params });
     if (props.mode === "uploads") uploads.value = data;
     if (props.mode === "history") history.value = data;
     if (props.mode === "defaults") defaults.value = data;

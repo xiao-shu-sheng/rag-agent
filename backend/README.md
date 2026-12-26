@@ -87,6 +87,11 @@ uv run python -m app.import_document /absolute/path/to/document.md
 
 同一路径再次导入会使用数据库中保存的原文重新索引。索引需要 Ollama 可用。聊天接口支持普通响应和 SSE 流式响应，具体请求格式见接口文档。
 
+文档列表通过 `GET /api/documents?source=upload` 或
+`GET /api/documents?source=default` 查询，省略来源时默认查询个人上传。
+查阅记录使用 `GET /api/document-reads`，会话操作记录使用
+`GET /api/chat/session-events`。列表支持的筛选参数见接口文档。
+
 ## 测试
 
 ```bash

@@ -6,6 +6,12 @@ import { cacheResponse, fileForm, pickFile, shareFile } from './files';
 import { Button, Card, Empty, Field, Loading, Page, Segments, bounds, errorText, query, ranges, styles } from './ui';
 
 const modes = [{id:'uploads',label:'我的上传'},{id:'defaults',label:'默认文档'},{id:'history',label:'查阅记录'}];
+function listPath(mode: string) {
+  return mode === 'history' ? '/document-reads' : '/documents';
+}
+function sourceFilter(mode: string): Record<string, string> {
+  return mode === 'history' ? {} : { source: mode === 'uploads' ? 'upload' : 'default' };
+}
 const labels: Record<string,string> = { pending:'待索引', processing:'处理中', ready:'已完成', failed:'失败' };
 export default function DocumentsScreen() {
   const [mode,setMode] = useState('uploads'), [range,setRange] = useState('day');
@@ -15,12 +21,12 @@ export default function DocumentsScreen() {
   const fail = (e: unknown) => Alert.alert('提示', errorText(e));
   async function load() {
     setLoading(true);
-    try { setRows(await json('/documents/' + mode + query({ ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))); }
+    try { setRows(await json(listPath(mode) + query({ ...sourceFilter(mode), ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))); }
     catch (e) { fail(e); } finally { setLoading(false); }
   }
   useEffect(() => {
     let active = true;
-    json('/documents/' + mode + query({ ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))
+    json(listPath(mode) + query({ ...sourceFilter(mode), ...bounds(range), keyword:filter, ...(status && mode !== 'history' ? {status} : {}) }))
       .then(data => { if (active) setRows(data); }).catch(e => { if (active) fail(e); });
     return () => { active = false; };
   }, [mode,range,filter,status]);

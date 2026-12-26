@@ -9,10 +9,10 @@ const fields = [{ key: "action", label: "操作类型", options: [
   { value: "create", label: "创建" }, { value: "delete", label: "删除" },
 ] }];
 async function load(params = {}) {
-  try { events.value = (await api.get("/chat/events", { params: { ...timeRange(), ...params } })).data; }
+  try { events.value = (await api.get("/chat/session-events", { params })).data; }
   catch { ElMessage.error("加载操作记录失败"); }
 }
-onMounted(() => load());
+onMounted(() => load(timeRange()));
 </script>
 
 <template>

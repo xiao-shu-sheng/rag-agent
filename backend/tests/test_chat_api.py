@@ -77,11 +77,11 @@ class ChatApiTests(unittest.TestCase):
                 self.assertEqual(delete_response.status_code, 204)
                 self.assertEqual(delete_response.content, b"")
                 self.assertEqual(client.get(url + "/messages").status_code, 404)
-                self.assertEqual(len(client.get("/api/chat/events").json()), 2)
-                self.assertEqual(len(client.get("/api/chat/events", params={
+                self.assertEqual(len(client.get("/api/chat/session-events").json()), 2)
+                self.assertEqual(len(client.get("/api/chat/session-events", params={
                     "keyword": "新标题", "action": "delete",
                 }).json()), 1)
-                self.assertEqual(client.get("/api/chat/events", params={
+                self.assertEqual(client.get("/api/chat/session-events", params={
                     "keyword": "不存在",
                 }).json(), [])
         engine.dispose()

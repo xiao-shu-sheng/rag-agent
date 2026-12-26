@@ -72,7 +72,7 @@ def sessions(user: User = Depends(get_current_user), db: Session = Depends(get_d
     return [session_info(item) for item in list_sessions(db, user.id)]
 
 
-@router.get("/events")
+@router.get("/session-events")
 def events(keyword: str = Query("", max_length=200), action: str = Query("", max_length=20),
            start: datetime | None = None, end: datetime | None = None,
            user: User = Depends(get_current_user), db: Session = Depends(get_db)):

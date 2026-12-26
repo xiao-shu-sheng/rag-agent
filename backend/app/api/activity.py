@@ -74,14 +74,17 @@ def statistics(start: datetime | None = None, end: datetime | None = None,
                user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict[str, object]:
     start, end = time_bounds(start, end)
     total_duration = func.sum(ActivityEvent.duration_ms)
+    page_filters = [ActivityEvent.user_id == user.id, ActivityEvent.action == "page_duration"]
+    usage_filters = [ModelUsage.user_id == user.id]
+    if start is not None and end is not None:
+        page_filters.extend([ActivityEvent.created_at >= start, ActivityEvent.created_at < end])
+        usage_filters.extend([ModelUsage.created_at >= start, ModelUsage.created_at < end])
     pages = db.execute(select(ActivityEvent.page, total_duration)
-                       .where(ActivityEvent.user_id == user.id, ActivityEvent.action == "page_duration",
-                              ActivityEvent.created_at >= start, ActivityEvent.created_at < end)
+                       .where(*page_filters)
                        .group_by(ActivityEvent.page)
                        .order_by(total_duration.desc().nulls_last(), ActivityEvent.page))
     tokens = db.execute(select(func.sum(ModelUsage.input_tokens), func.sum(ModelUsage.output_tokens))
-                        .where(ModelUsage.user_id == user.id, ModelUsage.created_at >= start,
-                               ModelUsage.created_at < end)).one()
+                        .where(*usage_filters)).one()
     model_rows = db.execute(
         select(
             ModelUsage.provider,
@@ -89,7 +92,7 @@ def statistics(start: datetime | None = None, end: datetime | None = None,
             func.sum(ModelUsage.input_tokens),
             func.sum(ModelUsage.output_tokens),
         )
-        .where(ModelUsage.user_id == user.id, ModelUsage.created_at >= start, ModelUsage.created_at < end)
+        .where(*usage_filters)
         .group_by(ModelUsage.provider, ModelUsage.model)
         .order_by(
             (func.sum(ModelUsage.input_tokens) + func.sum(ModelUsage.output_tokens)).desc(),

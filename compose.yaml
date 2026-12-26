@@ -1,4 +1,5 @@
 x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
   POSTGRES_URI: postgresql+psycopg://rag:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}@postgres:5432/rag_agent
   REDIS_URL: redis://redis:6379/0
   OLLAMA_BASE_URL: http://ollama:11434

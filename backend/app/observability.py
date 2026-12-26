@@ -4,11 +4,21 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from time import perf_counter
 
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger("rag.requests")
 SAFE_FIELDS = {"status", "source", "index_status", "chunk_count", "chunks",
                "deleted", "action", "created_at", "read_at"}
+
+
+class LoggingSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    environment: str = "development"
+
+
+def runtime_log_level(environment: str) -> int:
+    return logging.DEBUG if environment.strip().lower() == "development" else logging.INFO
 
 
 def configure_logging() -> None:
@@ -22,10 +32,11 @@ def configure_logging() -> None:
     )):
         handler.setFormatter(formatter)
         logger.addHandler(handler)
-    logger.setLevel(logging.INFO)
+    level = runtime_log_level(LoggingSettings().environment)
+    logger.setLevel(level)
     logger.propagate = False
     project_logger = logging.getLogger("app")
-    project_logger.setLevel(logging.INFO)
+    project_logger.setLevel(level)
     for handler in logger.handlers:
         project_logger.addHandler(handler)
     project_logger.propagate = False

@@ -108,6 +108,9 @@ class ActivityTests(unittest.TestCase):
                     "end": (now - timedelta(days=2)).isoformat(),
                 }).json()
                 self.assertEqual(old["pages"], [])
+                self.assertEqual(client.get("/api/activity/statistics", params={
+                    "start": now.isoformat(),
+                }).status_code, 400)
                 response = client.post("/api/activity/reports", json={
                     "start": (now - timedelta(days=1)).isoformat(),
                     "end": (now + timedelta(days=1)).isoformat(),
@@ -117,4 +120,12 @@ class ActivityTests(unittest.TestCase):
                 usage = db.query(ModelUsage).one()
                 self.assertEqual((usage.provider, usage.model), ("gemini", "gemini-2.5-flash"))
                 self.assertEqual((usage.input_tokens, usage.output_tokens), (3, 2))
+                db.add(ActivityEvent(user_id=user.id, page="/old", action="page_duration",
+                                     duration_ms=500, created_at=now - timedelta(days=10)))
+                db.add(ModelUsage(user_id=user.id, input_tokens=7, output_tokens=3,
+                                  created_at=now - timedelta(days=10)))
+                db.commit()
+                all_time = client.get("/api/activity/statistics").json()
+                self.assertIn({"page": "/old", "duration_ms": 500}, all_time["pages"])
+                self.assertEqual(all_time["input_tokens"], 10)
         engine.dispose()
