@@ -444,6 +444,11 @@
 - Web 事件增加操作系统和设备类型，部署需执行 014_activity_device_info.sql。
 - 已在当前 PostgreSQL 执行 014 和 013，确认 os、device、browser_fingerprint 字段存在。
 
+### 图片放大预览
+
+- Web 头像和文档图片使用 Element Plus Image 预览。
+- React Native 头像和文档图片使用共享查看器，支持缩放和关闭。
+
 ### 日志环境区分
 
 - 支持 ENVIRONMENT 控制项目日志级别，补充模板、Compose 配置及测试。

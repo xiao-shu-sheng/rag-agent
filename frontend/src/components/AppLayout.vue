@@ -1,4 +1,5 @@
 <script setup>
+import PreviewImage from "./PreviewImage.vue";
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -103,7 +104,8 @@ watch(() => route.path, () => { mobileOpen.value = false; });
         </router-link>
       </div>
       <div class="header-user">
-        <el-avatar :src="avatarUrl || undefined">{{ (auth.user?.nickname || auth.user?.email || "?").slice(0, 1) }}</el-avatar>
+        <PreviewImage v-if="avatarUrl" class="header-avatar" :src="avatarUrl" alt="账户头像" fit="cover" />
+        <el-avatar v-else>{{ (auth.user?.nickname || auth.user?.email || "?").slice(0, 1) }}</el-avatar>
         <span>{{ auth.user?.nickname || auth.user?.email }}</span>
         <el-button class="logout-button" @click="logout">退出</el-button>
       </div>
@@ -138,6 +140,7 @@ watch(() => route.path, () => { mobileOpen.value = false; });
 </template>
 
 <style scoped>
+.header-avatar { width: 40px; height: 40px; border-radius: 50%; cursor: zoom-in; }
 .workspace-header { position: fixed; inset: 0 0 auto; height: 68px; display: flex; align-items: center;
   justify-content: space-between; padding: 0 30px; background: rgb(255 255 255 / 88%);
   backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); z-index: 20; }

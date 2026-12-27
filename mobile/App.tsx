@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Image, Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
+import PreviewImage from './src/PreviewImage';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Store from 'expo-secure-store';
@@ -78,14 +79,15 @@ function Main() {
   if (signed === null) return <Loading />;
   if (!signed) return <SafeAreaView style={styles.page}><AuthScreen onLogin={() => setSigned(true)} /></SafeAreaView>;
   return <SafeAreaView style={styles.page} edges={['top','left','right','bottom']}>
-    <Pressable accessibilityRole="button" onPress={() => navigate('settings','profile')}
-      style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:20,paddingVertical:8,backgroundColor:colors.bg}}>
-      {avatar ? <Image source={{uri:avatar}} style={{width:30,height:30,borderRadius:15}} />
+    <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:20,paddingVertical:8,backgroundColor:colors.bg}}>
+      {avatar ? <PreviewImage source={{uri:avatar}} style={{width:30,height:30,borderRadius:15}} />
         : <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#DDE6F4',alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:colors.blue,fontWeight:'600'}}>{(user?.nickname || user?.email || 'U').slice(0,1).toUpperCase()}</Text>
         </View>}
-      <Text numberOfLines={1} style={styles.muted}>{user?.nickname || user?.email || '账户'}</Text>
-    </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => navigate('settings','profile')}>
+        <Text numberOfLines={1} style={styles.muted}>{user?.nickname || user?.email || '账户'}</Text>
+      </Pressable>
+    </View>
     <View style={{flex:1}}>
       {tab === 'chat' && <ChatScreen />}
       {tab === 'docs' && <DocumentsScreen />}

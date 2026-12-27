@@ -1,4 +1,5 @@
 <script setup>
+import PreviewImage from "../components/PreviewImage.vue";
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 
@@ -282,7 +283,8 @@ onBeforeUnmount(clearPreview);
 
         <div class="profile-layout">
           <section class="avatar-panel" aria-label="头像设置">
-            <el-avatar :size="112" :src="avatarPreview || undefined">
+            <PreviewImage v-if="avatarPreview" class="profile-avatar-image" :src="avatarPreview" alt="个人头像" fit="cover" />
+            <el-avatar v-else :size="112">
               {{ avatarInitial }}
             </el-avatar>
             <strong>{{ profile.nickname || "未设置昵称" }}</strong>
@@ -434,6 +436,7 @@ onBeforeUnmount(clearPreview);
 </template>
 
 <style scoped>
+.profile-avatar-image { width: 112px; height: 112px; border-radius: 50%; cursor: zoom-in; flex-shrink: 0; }
 .profile-card + .profile-card {
   margin-top: 24px;
 }

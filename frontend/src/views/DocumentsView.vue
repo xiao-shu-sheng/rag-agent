@@ -1,4 +1,5 @@
 <script setup>
+import PreviewImage from "../components/PreviewImage.vue";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
@@ -211,7 +212,7 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
                @close="clearPreview" destroy-on-close>
       <div v-loading="previewLoading" class="preview-content">
         <el-empty v-if="previewError" :description="previewError" />
-        <img v-else-if="previewKind === 'image' && previewUrl" :src="previewUrl" :alt="previewName" />
+        <PreviewImage v-else-if="previewKind === 'image' && previewUrl" class="document-image" :src="previewUrl" :alt="previewName" />
         <iframe v-else-if="previewKind === 'pdf' && previewUrl" :src="previewUrl" title="PDF 预览" />
         <section v-else-if="previewKind === 'text'" v-for="(part, index) in previewParts" :key="index">
           <h3>{{ part.location }}</h3>
@@ -232,6 +233,7 @@ watch(() => props.mode, () => { filters.value = timeRange(); refresh(); }, { imm
   padding: 8px 15px; border: 1px solid var(--line); border-radius: 22px; font-size: 14px; cursor: pointer; }
 .file-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .preview-content { min-height: 180px; max-height: 70vh; overflow: auto; }
+.document-image { display: block; width: 100%; height: 65vh; cursor: zoom-in; }
 .preview-content img { display: block; max-width: 100%; max-height: 65vh; margin: auto; object-fit: contain; }
 .preview-content iframe { width: 100%; height: 65vh; border: 0; }
 .preview-content pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }

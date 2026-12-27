@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Modal, Text, View } from 'react-native';
+import { Alert, Modal, Text, View } from 'react-native';
+import PreviewImage, { ImageViewer } from './PreviewImage';
 import { json } from './api';
 import * as Sharing from 'expo-sharing';
 import { cacheResponse, fileForm, pickFile, shareFile } from './files';
@@ -18,6 +19,7 @@ export default function DocumentsScreen() {
   const [keyword,setKeyword] = useState(''), [filter,setFilter] = useState('');
   const [status,setStatus] = useState(''), [rows,setRows] = useState<any[]>([]);
   const [loading,setLoading] = useState(false), [preview,setPreview] = useState<any>(null);
+  const [zoomed, setZoomed] = useState(false);
   const fail = (e: unknown) => Alert.alert('提示', errorText(e));
   async function load() {
     setLoading(true);
@@ -73,11 +75,12 @@ export default function DocumentsScreen() {
         {mode === 'uploads' && ['failed','pending'].includes(row.index_status) && <Button secondary title="重试" onPress={() => retry(row.id)} />}
       </View>}
     </Card>)}
-    <Modal visible={!!preview} animationType="slide" onRequestClose={() => setPreview(null)}>
+    <Modal visible={!!preview} animationType="slide" onRequestClose={() => zoomed ? setZoomed(false) : setPreview(null)}>
+      {zoomed && preview?.uri ? <ImageViewer source={{uri:preview.uri}} onClose={() => setZoomed(false)} /> :
       <Page title={preview?.name || '预览'}><Button secondary title="关闭" onPress={() => setPreview(null)} />
-        {preview?.uri && <Image source={{uri:preview.uri}} resizeMode="contain" style={{width:'100%',height:400}} />}
+        {preview?.uri && <PreviewImage source={{uri:preview.uri}} resizeMode="contain" style={{width:'100%',height:400}} onPreview={() => setZoomed(true)} />}
         {preview?.parts?.map((p:any,i:number) => <Card key={i}><Text style={styles.heading}>{p.location}</Text><Text selectable style={styles.text}>{p.text}</Text></Card>)}
-      </Page>
+      </Page>}
     </Modal>
   </Page>;
 }
