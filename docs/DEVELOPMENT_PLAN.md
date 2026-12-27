@@ -442,6 +442,7 @@
 - 启用页面统计后，事件附带浏览器标识哈希，使用浏览器标识、语言、时区和屏幕尺寸生成。
 - 浏览器不支持 Web Crypto 时仍上报事件。部署需执行 013_browser_fingerprint.sql。
 - Web 事件增加操作系统和设备类型，部署需执行 014_activity_device_info.sql。
+- 已在当前 PostgreSQL 执行 014 和 013，确认 os、device、browser_fingerprint 字段存在。
 
 ### 日志环境区分
 
