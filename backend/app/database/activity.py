@@ -15,6 +15,9 @@ class ActivityEvent(Base):
     page: Mapped[str] = mapped_column(String(100))
     action: Mapped[str] = mapped_column(String(40))
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    browser_fingerprint: Mapped[str | None] = mapped_column(String(64))
+    os: Mapped[str | None] = mapped_column(String(20))
+    device: Mapped[str | None] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

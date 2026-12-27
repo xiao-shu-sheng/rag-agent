@@ -23,6 +23,9 @@ class EventInput(BaseModel):
     page: str = Field(min_length=1, max_length=100, pattern=r"^/[a-zA-Z0-9/_-]*$")
     action: str = Field(pattern=r"^(page_view|page_enter|page_leave|page_duration|button_click|search|reset|upload|download|delete|chat|create)$")
     duration_ms: int | None = Field(default=None, ge=0, le=300000)
+    browser_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    os: str | None = Field(default=None, pattern=r"^(Windows|macOS|Linux|Android|iOS|Unknown)$")
+    device: str | None = Field(default=None, pattern=r"^(desktop|mobile|tablet|Unknown)$")
 
 
 class Period(BaseModel):
@@ -64,6 +67,8 @@ def period_events(db: Session, user_id, period: Period) -> list[ActivityEvent]:
 @router.post("/events", status_code=201)
 def record(body: EventInput, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     db.add(ActivityEvent(user_id=user.id, page=body.page, action=body.action,
+                         browser_fingerprint=body.browser_fingerprint,
+                         os=body.os, device=body.device,
                          duration_ms=body.duration_ms if body.action == "page_duration" else None))
     db.commit()
     return {"recorded": True}

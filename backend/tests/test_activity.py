@@ -96,7 +96,15 @@ class ActivityTests(unittest.TestCase):
                  patch("app.api.activity.resolve_model", return_value=selection), TestClient(app) as client:
                 self.assertEqual(client.post("/api/activity/events", json={
                     "page": "/chat", "action": "chat",
+                    "browser_fingerprint": "a" * 64,
+                    "os": "Windows", "device": "desktop",
                 }).status_code, 201)
+                self.assertEqual(db.query(ActivityEvent).filter_by(action="chat").one().browser_fingerprint, "a" * 64)
+                event = db.query(ActivityEvent).filter_by(action="chat").one()
+                self.assertEqual((event.os, event.device), ("Windows", "desktop"))
+                self.assertEqual(client.post("/api/activity/events", json={
+                    "page": "/chat", "action": "chat", "browser_fingerprint": "invalid",
+                }).status_code, 422)
                 self.assertEqual(client.post("/api/activity/events", json={
                     "page": "/chat", "action": "page_duration", "duration_ms": 1200,
                 }).status_code, 201)

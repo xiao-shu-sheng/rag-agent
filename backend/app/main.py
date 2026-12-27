@@ -54,7 +54,7 @@ def ready(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))
     inspector = inspect(db.connection())
     required = {
-        "activity_events": {"user_id", "page", "action", "created_at", "duration_ms"},
+        "activity_events": {"user_id", "page", "action", "created_at", "duration_ms", "browser_fingerprint", "os", "device"},
         "model_usage": {"provider", "model", "input_tokens", "output_tokens"},
         "user_model_preferences": {"user_id", "provider", "model"},
         "user_model_credentials": {"user_id", "provider", "encrypted_api_key", "key_hint"},
