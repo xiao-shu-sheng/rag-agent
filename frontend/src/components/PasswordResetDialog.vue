@@ -1,4 +1,7 @@
 <script setup>
+import LanguageSelect from "./LanguageSelect.vue";
+import { t } from "../i18n.js";
+
 import { reactive, ref, toRef, watch } from "vue";
 import { ElMessage } from "element-plus";
 
@@ -34,9 +37,9 @@ const {
 } = useVerificationCode("reset_password", toRef(form, "code"));
 
 function validatePassword(_rule, value, callback) {
-  if (!value) return callback(new Error("请设置新密码"));
+  if (!value) return callback(new Error(t('请设置新密码')));
   if (value.length < 8 || value.length > 128 || !/[A-Za-z]/.test(value) || !/\d/.test(value)) {
-    return callback(new Error("密码需为 8–128 位，并同时包含字母和数字"));
+    return callback(new Error(t('密码需为 8–128 位，并同时包含字母和数字')));
   }
   if (form.confirmPassword) formRef.value?.validateField("confirmPassword").catch(() => {});
   callback();
@@ -46,9 +49,9 @@ const rules = {
   email: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请输入邮箱"));
+        if (!value) return callback(new Error(t('请输入邮箱')));
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
-          return callback(new Error("请输入正确的邮箱地址"));
+          return callback(new Error(t('请输入正确的邮箱地址')));
         }
         callback();
       },
@@ -58,9 +61,9 @@ const rules = {
   phone: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请输入手机号"));
+        if (!value) return callback(new Error(t('请输入手机号')));
         if (!/^1[3-9]\d{9}$/.test(value)) {
-          return callback(new Error("请输入正确的 11 位手机号"));
+          return callback(new Error(t('请输入正确的 11 位手机号')));
         }
         callback();
       },
@@ -71,16 +74,16 @@ const rules = {
   confirmPassword: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请再次输入新密码"));
-        if (value !== form.newPassword) return callback(new Error("两次输入的密码不一致"));
+        if (!value) return callback(new Error(t('请再次输入新密码')));
+        if (value !== form.newPassword) return callback(new Error(t('两次输入的密码不一致')));
         callback();
       },
       trigger: "blur",
     },
   ],
   code: [
-    { required: true, message: "请输入验证码", trigger: "blur" },
-    { pattern: /^\d{6}$/, message: "验证码为 6 位数字", trigger: "blur" },
+    { required: true, get message() { return t('请输入验证码'); }, trigger: "blur" },
+    { pattern: /^\d{6}$/, get message() { return t('验证码为 6 位数字'); }, trigger: "blur" },
   ],
 };
 
@@ -130,7 +133,7 @@ async function handleSubmit() {
     });
     emit("success", { accountType: type, account });
     open.value = false;
-    ElMessage.success("密码重置成功，请使用新密码登录");
+    ElMessage.success(t('密码重置成功，请使用新密码登录'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -148,7 +151,7 @@ function handleClosed() {
 <template>
   <el-dialog
     v-model="open"
-    title="重置密码"
+    :title="t('重置密码')"
     width="min(480px, 92vw)"
     append-to-body
     :close-on-click-modal="!submitting && !requesting"
@@ -156,18 +159,19 @@ function handleClosed() {
     :show-close="!submitting && !requesting"
     @closed="handleClosed"
   >
+    <div class="dialog-language"><LanguageSelect /></div>
     <p class="reset-description">
-      使用邮箱或手机号验证身份，验证码将发送至账号绑定的邮箱。
+      {{ t('使用邮箱或手机号验证身份，验证码将发送至账号绑定的邮箱。') }}
     </p>
 
     <el-radio-group
       v-model="accountType"
       class="account-switch"
-      aria-label="重置密码验证方式"
+      :aria-label="t('重置密码验证方式')"
       :disabled="submitting || requesting"
     >
-      <el-radio-button value="email">邮箱验证</el-radio-button>
-      <el-radio-button value="phone">手机号验证</el-radio-button>
+      <el-radio-button value="email">{{ t('邮箱验证') }}</el-radio-button>
+      <el-radio-button value="phone">{{ t('手机号验证') }}</el-radio-button>
     </el-radio-group>
 
     <el-form
@@ -179,7 +183,7 @@ function handleClosed() {
       size="large"
       @submit.prevent="handleSubmit"
     >
-      <el-form-item v-if="accountType === 'email'" label="邮箱" prop="email">
+      <el-form-item v-if="accountType === 'email'" :label="t('邮箱')" prop="email">
         <el-input
           v-model.trim="form.email"
           type="email"
@@ -188,41 +192,41 @@ function handleClosed() {
           clearable
         />
       </el-form-item>
-      <el-form-item v-else label="手机号" prop="phone">
+      <el-form-item v-else :label="t('手机号')" prop="phone">
         <el-input
           v-model.trim="form.phone"
-          placeholder="请输入 11 位手机号"
+          :placeholder="t('请输入 11 位手机号')"
           autocomplete="tel"
           maxlength="11"
           clearable
         />
       </el-form-item>
 
-      <el-form-item label="新密码" prop="newPassword">
+      <el-form-item :label="t('新密码')" prop="newPassword">
         <el-input
           v-model="form.newPassword"
           type="password"
-          placeholder="字母和数字，至少 8 位"
+          :placeholder="t('字母和数字，至少 8 位')"
           autocomplete="new-password"
           show-password
         />
       </el-form-item>
 
-      <el-form-item label="确认新密码" prop="confirmPassword">
+      <el-form-item :label="t('确认新密码')" prop="confirmPassword">
         <el-input
           v-model="form.confirmPassword"
           type="password"
-          placeholder="再次输入新密码"
+          :placeholder="t('再次输入新密码')"
           autocomplete="new-password"
           show-password
         />
       </el-form-item>
 
-      <el-form-item label="验证码" prop="code">
+      <el-form-item :label="t('验证码')" prop="code">
         <div class="code-input-row">
           <el-input
             v-model.trim="form.code"
-            placeholder="6 位数字"
+            :placeholder="t('6 位数字')"
             inputmode="numeric"
             maxlength="6"
             autocomplete="one-time-code"
@@ -233,25 +237,26 @@ function handleClosed() {
             :disabled="resendSeconds > 0"
             @click="handleRequestCode"
           >
-            {{ resendSeconds > 0 ? `${resendSeconds}s 后重发` : "获取验证码" }}
+            {{ resendSeconds > 0 ? `${resendSeconds}s ${t('后重发')}` : t('获取验证码') }}
           </el-button>
         </div>
       </el-form-item>
 
       <div v-if="codeSent" class="verification-display" role="status">
-        <span>请查收账号绑定的邮箱</span>
-        <small>如果账号存在，验证码已发送，{{ remainingSeconds }} 秒内有效</small>
+        <span>{{ t('请查收账号绑定的邮箱') }}</span>
+        <small>{{ t('如果账号存在，验证码已发送，') }}{{ remainingSeconds }} {{ t('秒内有效') }}</small>
       </div>
 
       <div class="reset-actions">
-        <el-button :disabled="submitting" @click="open = false">取消</el-button>
-        <el-button type="primary" native-type="submit" :loading="submitting">确认重置</el-button>
+        <el-button :disabled="submitting" @click="open = false">{{ t('取消') }}</el-button>
+        <el-button type="primary" native-type="submit" :loading="submitting">{{ t('确认重置') }}</el-button>
       </div>
     </el-form>
   </el-dialog>
 </template>
 
 <style scoped>
+.dialog-language { display: flex; justify-content: flex-end; }
 .reset-description {
   margin: 0 0 20px;
   color: var(--muted);

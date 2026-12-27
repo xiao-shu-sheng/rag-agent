@@ -1,5 +1,7 @@
 <script setup>
-defineProps({ src: { type: String, required: true }, alt: { type: String, default: "图片" }, fit: { type: String, default: "contain" } });
+import { t } from "../i18n.js";
+
+defineProps({ src: { type: String, required: true }, alt: { type: String, default: t('图片') }, fit: { type: String, default: "contain" } });
 </script>
 
 <template>

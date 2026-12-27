@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { changeLocale, getLocale, subscribeLocale, t } from "./src/i18n";
+import LanguagePicker from './src/LanguagePicker';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 import PreviewImage from './src/PreviewImage';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -16,12 +18,13 @@ import { setTrackingPage } from './src/activity';
 import { Button, Card, Loading, Page, colors, styles } from './src/ui';
 
 const tabs = [
-  {id:'chat',label:'问答',icon:'bubble.left.and.bubble.right' as SFSymbol, fallback:'◉'},
-  {id:'docs',label:'知识库',icon:'books.vertical' as SFSymbol, fallback:'▤'},
-  {id:'stats',label:'统计',icon:'chart.bar.xaxis' as SFSymbol, fallback:'▥'},
-  {id:'settings',label:'设置',icon:'gearshape' as SFSymbol, fallback:'⚙'},
+  {id:'chat',label:t("问答"),icon:'bubble.left.and.bubble.right' as SFSymbol, fallback:'◉'},
+  {id:'docs',label:t("知识库"),icon:'books.vertical' as SFSymbol, fallback:'▤'},
+  {id:'stats',label:t("统计"),icon:'chart.bar.xaxis' as SFSymbol, fallback:'▥'},
+  {id:'settings',label:t("设置"),icon:'gearshape' as SFSymbol, fallback:'⚙'},
 ];
 function Main() {
+  useSyncExternalStore(subscribeLocale, getLocale, getLocale);
   const router = useRouter();
   const pathname = usePathname();
   const [, rawTab, rawSub] = pathname.split('/');
@@ -32,6 +35,7 @@ function Main() {
   const [user,setUser] = useState<any>(null), [avatar,setAvatar] = useState('');
   const entered = useRef(0);
   useEffect(() => {
+    Store.getItemAsync('ui-locale').then(value => { if (value) changeLocale(value); }).catch(() => {});
     restore().then(setSigned).catch(() => setSigned(false));
     Store.getItemAsync('activity-enabled').then(v => setTracking(v === 'yes')).catch(() => {});
   }, []);
@@ -77,16 +81,23 @@ function Main() {
     await Store.setItemAsync('activity-enabled', next ? 'yes' : 'no');
   }
   if (signed === null) return <Loading />;
-  if (!signed) return <SafeAreaView style={styles.page}><AuthScreen onLogin={() => setSigned(true)} /></SafeAreaView>;
+  if (!signed) return <SafeAreaView style={styles.page}>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16}}>
+      <Text style={[styles.heading, {flex:1,flexShrink:1}]}>RAG Agent</Text>
+      <LanguagePicker />
+    </View>
+    <AuthScreen onLogin={() => setSigned(true)} />
+  </SafeAreaView>;
   return <SafeAreaView style={styles.page} edges={['top','left','right','bottom']}>
     <View style={{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:20,paddingVertical:8,backgroundColor:colors.bg}}>
       {avatar ? <PreviewImage source={{uri:avatar}} style={{width:30,height:30,borderRadius:15}} />
         : <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#DDE6F4',alignItems:'center',justifyContent:'center'}}>
           <Text style={{color:colors.blue,fontWeight:'600'}}>{(user?.nickname || user?.email || 'U').slice(0,1).toUpperCase()}</Text>
         </View>}
-      <Pressable accessibilityRole="button" onPress={() => navigate('settings','profile')}>
-        <Text numberOfLines={1} style={styles.muted}>{user?.nickname || user?.email || '账户'}</Text>
+      <Pressable accessibilityRole="button" onPress={() => navigate('settings','profile')} style={{flex:1, minWidth:0}}>
+        <Text numberOfLines={1} style={styles.muted}>{user?.nickname || user?.email || t("账户")}</Text>
       </Pressable>
+      <LanguagePicker />
     </View>
     <View style={{flex:1}}>
       {tab === 'chat' && <ChatScreen />}
@@ -95,23 +106,23 @@ function Main() {
       {tab === 'settings' && (sub === 'profile' ? <Profile onLogout={() => {setSigned(false);navigate('chat');}} />
         : sub === 'models' ? <ModelSettings /> : sub === 'events' ? <SessionEvents />
         : sub === 'activity' ? <Activity enabled={tracking} toggle={toggleTracking} />
-        : <Page title="设置"><Card>
-          {[['profile','个人信息'],['models','模型设置'],['events','会话操作记录'],['activity','操作分析']].map(([id,label]) =>
+        : <Page title={t("设置")}><Card>
+          {[['profile',t("个人信息")],['models',t("模型设置")],['events',t("会话操作记录")],['activity',t("操作分析")]].map(([id,label]) =>
             <Pressable key={id} accessibilityRole="button" onPress={() => navigate('settings',id)}
               style={{paddingVertical:12,flexDirection:'row',justifyContent:'space-between'}}>
               <Text style={styles.text}>{label}</Text><Text style={styles.muted}>›</Text>
             </Pressable>)}
-        </Card><Button secondary title={tracking ? '关闭本机页面统计' : '启用本机页面统计'} onPress={toggleTracking} /></Page>)}
+        </Card><Button secondary title={tracking ? t("关闭本机页面统计") : t("启用本机页面统计")} onPress={toggleTracking} /></Page>)}
       {tab === 'settings' && !!sub && <View style={{paddingHorizontal:16,paddingVertical:8}}>
-        <Button secondary title="‹ 返回设置" onPress={() => navigate('settings')} />
+        <Button secondary title={t("‹ 返回设置")} onPress={() => navigate('settings')} />
       </View>}
     </View>
     <View style={{flexDirection:'row',backgroundColor:'#FFFFFF',borderTopWidth:1,borderColor:colors.line,paddingVertical:8}}>
-      {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{selected:tab === t.id}}
-        onPress={() => navigate(t.id)} style={{flex:1,alignItems:'center',gap:2,paddingVertical:4}}>
-        <SymbolView name={t.icon} size={23} tintColor={tab === t.id ? colors.blue : colors.secondary}
-          fallback={<Text style={{fontSize:22,color:colors.secondary}}>{t.fallback}</Text>} />
-        <Text style={{fontSize:12,fontWeight:'500',color:tab === t.id ? colors.blue : colors.secondary}}>{t.label}</Text>
+      {tabs.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:tab === item.id}}
+        onPress={() => navigate(item.id)} style={{flex:1,alignItems:'center',gap:2,paddingVertical:4}}>
+        <SymbolView name={item.icon} size={23} tintColor={tab === item.id ? colors.blue : colors.secondary}
+          fallback={<Text style={{fontSize:22,color:colors.secondary}}>{item.fallback}</Text>} />
+          <Text style={{fontSize:12,fontWeight:'500',textAlign:'center',flexShrink:1,color:tab === item.id ? colors.blue : colors.secondary}}>{t(item.label)}</Text>
       </Pressable>)}
     </View>
   </SafeAreaView>;

@@ -1,4 +1,6 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import { nextTick, onBeforeUnmount, ref } from "vue";
 import { ElMessage } from "element-plus";
 import api from "../api/client";
@@ -19,7 +21,7 @@ async function loadAudio() {
     url.value = URL.createObjectURL(data);
     await nextTick();
     player.value?.play().catch(() => {});
-  } catch { ElMessage.error("音频加载失败"); }
+  } catch { ElMessage.error(t('音频加载失败')); }
   finally { loading.value = false; }
 }
 onBeforeUnmount(() => {
@@ -31,8 +33,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="voice-message">
     <audio v-if="url" ref="player" :src="url" controls preload="metadata" />
-    <el-button v-else :loading="loading" @click="loadAudio">加载并播放音频</el-button>
-    <el-button text @click="showText = !showText">{{ showText ? "收起文字" : "查看转写" }}</el-button>
+    <el-button v-else :loading="loading" @click="loadAudio">{{ t('加载并播放音频') }}</el-button>
+    <el-button text @click="showText = !showText">{{ showText ? t('收起文字') : t('查看转写') }}</el-button>
     <p v-if="showText">{{ text }}</p>
   </div>
 </template>

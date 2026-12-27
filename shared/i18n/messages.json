@@ -1,0 +1,1717 @@
+{
+  "11 位手机号": [
+    "11 位手機號",
+    "11-digit phone number",
+    "11桁の電話番号"
+  ],
+  "6 位数字": [
+    "6 位數字",
+    "6 digits",
+    "6桁の数字"
+  ],
+  "API Key 已清除": [
+    "API Key 已清除",
+    "API key cleared",
+    "APIキーを削除しました"
+  ],
+  "API Key（留空保留现有配置）": [
+    "API Key（留空保留現有配置）",
+    "API key (leave blank to keep current settings)",
+    "APIキー（空欄で現在の設定を維持）"
+  ],
+  "Key 经加密后保存，接口不会返回完整内容。DeepSeek 未填写用户 Key 时可使用项目默认凭据。": [
+    "Key 經加密後保存，接口不會返回完整內容。DeepSeek 未填寫用戶 Key 時可使用項目默認憑據。",
+    "Keys are encrypted and never returned in full. DeepSeek can use the project default key.",
+    "キーは暗号化して保存し、全体は返しません。DeepSeek は既定のキーを使用できます。"
+  ],
+  "PDF 预览": [
+    "PDF 預覽",
+    "PDF preview",
+    "PDFプレビュー"
+  ],
+  "RAG Agent · 智能知识库系统": [
+    "RAG Agent · 智能知識庫系統",
+    "RAG Agent · Knowledge base",
+    "RAG Agent · ナレッジベース"
+  ],
+  "· 输出": [
+    "· 輸出",
+    "· Output",
+    "· 出力"
+  ],
+  "‹ 返回设置": [
+    "‹ 返回設置",
+    "‹ Back to settings",
+    "‹ 設定に戻る"
+  ],
+  "▶ 播放": [
+    "▶ 播放",
+    "▶ Play",
+    "▶ 再生"
+  ],
+  "一周": [
+    "一周",
+    "Week",
+    "1週間"
+  ],
+  "上传并索引": [
+    "上傳並索引",
+    "Upload and index",
+    "アップロードして索引を作成"
+  ],
+  "上传或索引失败，请查看上传记录": [
+    "上傳或索引失敗，請查看上傳記錄",
+    "Upload or indexing failed. Check upload history.",
+    "アップロードまたは索引作成に失敗しました。履歴を確認してください。"
+  ],
+  "上传文档": [
+    "上傳文檔",
+    "Uploaded documents",
+    "アップロード文書"
+  ],
+  "上传时间": [
+    "上傳時間",
+    "Upload time",
+    "アップロード日時"
+  ],
+  "上传音频": [
+    "上傳音頻",
+    "Upload audio",
+    "音声をアップロード"
+  ],
+  "下载": [
+    "下載",
+    "Download",
+    "ダウンロード"
+  ],
+  "下载分析报告": [
+    "下載分析報告",
+    "Download report",
+    "レポートをダウンロード"
+  ],
+  "两次输入的密码不一致": [
+    "兩次輸入的密碼不一致",
+    "Passwords do not match",
+    "パスワードが一致しません"
+  ],
+  "个人介绍": [
+    "個人介紹",
+    "About you",
+    "自己紹介"
+  ],
+  "个人介绍不能超过 1000 个字符": [
+    "個人介紹不能超過 1000 個字符",
+    "About you must be at most 1000 characters",
+    "自己紹介は1000文字以内です"
+  ],
+  "个人信息": [
+    "個人信息",
+    "Personal information",
+    "個人情報"
+  ],
+  "个人信息已保存": [
+    "個人信息已保存",
+    "Personal information saved",
+    "個人情報を保存しました"
+  ],
+  "个人信息设置": [
+    "個人信息設置",
+    "Personal information settings",
+    "個人情報の設定"
+  ],
+  "个人头像": [
+    "個人頭像",
+    "Profile photo",
+    "プロフィール画像"
+  ],
+  "个人知识与会话独立保存": [
+    "個人知識與會話獨立保存",
+    "Your knowledge and sessions are stored separately",
+    "個人のナレッジとセッションを個別に保存します"
+  ],
+  "个人设置": [
+    "個人設置",
+    "Profile settings",
+    "プロフィール設定"
+  ],
+  "主导航": [
+    "主導航",
+    "Main navigation",
+    "メインナビゲーション"
+  ],
+  "介绍一下自己": [
+    "介紹一下自己",
+    "Introduce yourself",
+    "自己紹介を入力"
+  ],
+  "会话列表": [
+    "會話列表",
+    "Session list",
+    "セッション一覧"
+  ],
+  "会话已删除": [
+    "會話已刪除",
+    "Session deleted",
+    "セッションを削除しました"
+  ],
+  "会话操作记录": [
+    "會話操作記錄",
+    "Session activity",
+    "セッション操作履歴"
+  ],
+  "会话标题": [
+    "會話標題",
+    "Session title",
+    "セッション名"
+  ],
+  "你": [
+    "你",
+    "You",
+    "あなた"
+  ],
+  "你的知识库助手": [
+    "你的知識庫助手",
+    "Your knowledge assistant",
+    "ナレッジアシスタント"
+  ],
+  "你的称呼": [
+    "你的稱呼",
+    "Your name",
+    "呼び名"
+  ],
+  "使用可用的项目默认配置或填写凭据": [
+    "使用可用的項目默認配置或填寫憑據",
+    "Use project defaults or enter credentials",
+    "既定の設定を使用するか認証情報を入力してください"
+  ],
+  "使用邮箱或手机号验证身份，验证码将发送到账号绑定的邮箱。": [
+    "使用郵箱或手機號驗證身份，驗證碼將發送到賬號綁定的郵箱。",
+    "Verify with email or phone. The code is sent to your registered email.",
+    "メールまたは電話番号で確認します。コードは登録メールに送信されます。"
+  ],
+  "使用项目默认 DeepSeek Key": [
+    "使用項目默認 DeepSeek Key",
+    "Use project default DeepSeek key",
+    "既定の DeepSeek キーを使用"
+  ],
+  "例如：阅读、烹饪、旅行": [
+    "例如：閱讀、烹飪、旅行",
+    "For example: reading, cooking, travel",
+    "例：読書、料理、旅行"
+  ],
+  "保存": [
+    "保存",
+    "Save",
+    "保存"
+  ],
+  "保存个人信息": [
+    "保存個人信息",
+    "Save profile",
+    "個人情報を保存"
+  ],
+  "保存头像": [
+    "保存頭像",
+    "Save photo",
+    "画像を保存"
+  ],
+  "保存模型设置": [
+    "保存模型設置",
+    "Save model settings",
+    "モデル設定を保存"
+  ],
+  "保存设置": [
+    "保存設置",
+    "Save settings",
+    "設定を保存"
+  ],
+  "保存资料": [
+    "保存資料",
+    "Save profile",
+    "プロフィールを保存"
+  ],
+  "修改密码": [
+    "修改密碼",
+    "Change password",
+    "パスワード変更"
+  ],
+  "修改标题": [
+    "修改標題",
+    "Rename",
+    "名前を変更"
+  ],
+  "修改标题失败": [
+    "修改標題失敗",
+    "Could not rename",
+    "名前を変更できませんでした"
+  ],
+  "偏好": [
+    "偏好",
+    "Preferences",
+    "設定"
+  ],
+  "停止录音": [
+    "停止錄音",
+    "Stop recording",
+    "録音を停止"
+  ],
+  "全部": [
+    "全部",
+    "All",
+    "すべて"
+  ],
+  "关闭": [
+    "關閉",
+    "Close",
+    "閉じる"
+  ],
+  "关闭本机统计": [
+    "關閉本機統計",
+    "Disable local tracking",
+    "この端末の統計を無効にする"
+  ],
+  "关闭本机页面统计": [
+    "關閉本機頁面統計",
+    "Disable page tracking on this device",
+    "この端末でページ統計を無効にする"
+  ],
+  "兴趣爱好": [
+    "興趣愛好",
+    "Interests",
+    "趣味"
+  ],
+  "再次输入密码": [
+    "再次輸入密碼",
+    "Re-enter password",
+    "パスワードを再入力"
+  ],
+  "再次输入新密码": [
+    "再次輸入新密碼",
+    "Re-enter new password",
+    "新しいパスワードを再入力"
+  ],
+  "凭据": [
+    "憑據",
+    "Credentials",
+    "認証情報"
+  ],
+  "出生年月日": [
+    "出生年月日",
+    "Date of birth",
+    "生年月日"
+  ],
+  "分析报告": [
+    "分析報告",
+    "Analysis report",
+    "分析レポート"
+  ],
+  "分模型 Token 用量": [
+    "分模型 Token 用量",
+    "Token usage by model",
+    "モデル別トークン使用量"
+  ],
+  "分钟": [
+    "分鐘",
+    "Minutes",
+    "分"
+  ],
+  "切换导航": [
+    "切換導航",
+    "Toggle navigation",
+    "ナビゲーションを切り替え"
+  ],
+  "创建": [
+    "創建",
+    "Create",
+    "作成"
+  ],
+  "创建会话失败": [
+    "創建會話失敗",
+    "Could not create session",
+    "セッションを作成できませんでした"
+  ],
+  "创建或选择会话，向知识库提问。": [
+    "創建或選擇會話，向知識庫提問。",
+    "Create or select a session to ask the knowledge base.",
+    "セッションを作成または選択して質問してください。"
+  ],
+  "创建账号": [
+    "創建賬號",
+    "Create account",
+    "アカウントを作成"
+  ],
+  "删除": [
+    "刪除",
+    "Delete",
+    "削除"
+  ],
+  "删除会话": [
+    "刪除會話",
+    "Delete session",
+    "セッションを削除"
+  ],
+  "删除会话失败": [
+    "刪除會話失敗",
+    "Could not delete session",
+    "セッションを削除できませんでした"
+  ],
+  "删除后会话将从列表隐藏。": [
+    "刪除後會話將從列表隱藏。",
+    "The session will be hidden from the list.",
+    "セッションは一覧から非表示になります。"
+  ],
+  "删除后会话将从列表隐藏，操作记录会保留。": [
+    "刪除後會話將從列表隱藏，操作記錄會保留。",
+    "The session will be hidden; its activity history will remain.",
+    "セッションは一覧から非表示になり、操作履歴は残ります。"
+  ],
+  "删除失败": [
+    "刪除失敗",
+    "Deletion failed",
+    "削除に失敗しました"
+  ],
+  "删除文档": [
+    "刪除文檔",
+    "Delete document",
+    "文書を削除"
+  ],
+  "删除此上传文档及其向量索引？": [
+    "刪除此上傳文檔及其向量索引？",
+    "Delete this document and its vector index?",
+    "文書とベクトル索引を削除しますか？"
+  ],
+  "加载会话失败": [
+    "加載會話失敗",
+    "Could not load sessions",
+    "セッションを読み込めませんでした"
+  ],
+  "加载并播放音频": [
+    "加載並播放音頻",
+    "Load and play audio",
+    "音声を読み込んで再生"
+  ],
+  "加载操作记录失败": [
+    "加載操作記錄失敗",
+    "Could not load activity",
+    "操作履歴を読み込めませんでした"
+  ],
+  "加载文档记录失败": [
+    "加載文檔記錄失敗",
+    "Could not load document history",
+    "文書履歴を読み込めませんでした"
+  ],
+  "加载账户统计失败": [
+    "加載賬戶統計失敗",
+    "Could not load account statistics",
+    "アカウント統計を読み込めませんでした"
+  ],
+  "半年": [
+    "半年",
+    "Half year",
+    "半年"
+  ],
+  "双令牌保护每一次访问": [
+    "雙令牌保護每一次訪問",
+    "Dual tokens protect each visit",
+    "2つのトークンでアクセスを保護"
+  ],
+  "发送": [
+    "發送",
+    "Send",
+    "送信"
+  ],
+  "发送验证码": [
+    "發送驗證碼",
+    "Send code",
+    "コードを送信"
+  ],
+  "取消": [
+    "取消",
+    "Cancel",
+    "キャンセル"
+  ],
+  "取消选择": [
+    "取消選擇",
+    "Cancel selection",
+    "選択を取り消す"
+  ],
+  "只需几步，开启你的智能知识库。": [
+    "只需幾步，開啓你的智能知識庫。",
+    "Set up your knowledge base in a few steps.",
+    "数ステップでナレッジベースを始めましょう。"
+  ],
+  "同时删除向量索引。": [
+    "同時刪除向量索引。",
+    "The vector index will also be deleted.",
+    "ベクトル索引も削除されます。"
+  ],
+  "后重发": [
+    "後重發",
+    "to resend",
+    "後に再送"
+  ],
+  "向知识库提问": [
+    "向知識庫提問",
+    "Ask the knowledge base",
+    "ナレッジベースに質問"
+  ],
+  "启用后记录页面访问和按钮操作，不采集输入内容。关闭后停止记录。": [
+    "啓用後記錄頁面訪問和按鈕操作，不採集輸入內容。關閉後停止記錄。",
+    "Record page visits and button actions without input contents. Turn off to stop tracking.",
+    "ページ訪問とボタン操作を記録します。入力内容は収集しません。無効にすると記録を停止します。"
+  ],
+  "启用本机统计": [
+    "啓用本機統計",
+    "Enable local tracking",
+    "この端末の統計を有効にする"
+  ],
+  "启用本机页面统计": [
+    "啓用本機頁面統計",
+    "Enable page tracking on this device",
+    "この端末でページ統計を有効にする"
+  ],
+  "启用统计": [
+    "啓用統計",
+    "Enable tracking",
+    "統計を有効にする"
+  ],
+  "回答未完成，请重新提问。": [
+    "回答未完成，請重新提問。",
+    "Response incomplete. Please ask again.",
+    "回答が未完了です。再度質問してください。"
+  ],
+  "回答连接已中断": [
+    "回答連接已中斷",
+    "Response connection interrupted",
+    "回答の接続が切れました"
+  ],
+  "图片": [
+    "圖片",
+    "Image",
+    "画像"
+  ],
+  "基本资料": [
+    "基本資料",
+    "Basic information",
+    "基本情報"
+  ],
+  "处理中": [
+    "處理中",
+    "Processing",
+    "処理中"
+  ],
+  "失败": [
+    "失敗",
+    "Failed",
+    "失敗"
+  ],
+  "头像仅支持 JPEG、PNG 或 WebP 图片": [
+    "頭像僅支持 JPEG、PNG 或 WebP 圖片",
+    "Photos must be JPEG, PNG or WebP",
+    "画像は JPEG、PNG、WebP に対応しています"
+  ],
+  "头像已更新": [
+    "頭像已更新",
+    "Photo updated",
+    "画像を更新しました"
+  ],
+  "头像已移除": [
+    "頭像已移除",
+    "Photo removed",
+    "画像を削除しました"
+  ],
+  "头像文件不能超过 2 MB": [
+    "頭像文件不能超過 2 MB",
+    "Photo must be at most 2 MB",
+    "画像は2 MB以内にしてください"
+  ],
+  "头像设置": [
+    "頭像設置",
+    "Profile photo settings",
+    "プロフィール画像の設定"
+  ],
+  "如果账号存在，验证码已发送，": [
+    "如果賬號存在，驗證碼已發送，",
+    "If the account exists, a code was sent.",
+    "アカウントが存在する場合、コードを送信しました。"
+  ],
+  "字母和数字，至少 8 位": [
+    "字母和數字，至少 8 位",
+    "Letters and numbers, at least 8 characters",
+    "英数字を含む8文字以上"
+  ],
+  "安全连接 · 隐私保护 · 持久会话": [
+    "安全連接 · 隱私保護 · 持久會話",
+    "Secure connection · Privacy · Persistent sessions",
+    "安全な接続 · プライバシー · セッション保存"
+  ],
+  "密码": [
+    "密碼",
+    "Password",
+    "パスワード"
+  ],
+  "密码已修改": [
+    "密碼已修改",
+    "Password changed",
+    "パスワードを変更しました"
+  ],
+  "密码已更新": [
+    "密碼已更新",
+    "Password updated",
+    "パスワードを更新しました"
+  ],
+  "密码已重置": [
+    "密碼已重置",
+    "Password reset",
+    "パスワードをリセットしました"
+  ],
+  "密码重置成功，请使用新密码登录": [
+    "密碼重置成功，請使用新密碼登錄",
+    "Password reset. Sign in with your new password.",
+    "パスワードをリセットしました。新しいパスワードでログインしてください。"
+  ],
+  "密码需为 8–128 位，并同时包含字母和数字": [
+    "密碼需為 8–128 位，並同時包含字母和數字",
+    "Use 8–128 characters including letters and numbers",
+    "英数字を含む8〜128文字を使用してください"
+  ],
+  "工作空间": [
+    "工作空間",
+    "Workspace",
+    "ワークスペース"
+  ],
+  "已保存凭据": [
+    "已保存憑據",
+    "Credentials saved",
+    "認証情報を保存済み"
+  ],
+  "已保存用户 Key": [
+    "已儲存使用者 Key",
+    "Saved user key",
+    "ユーザーキーを保存済み"
+  ],
+  "已保存用户凭据": [
+    "已保存用戶憑據",
+    "User credentials saved",
+    "ユーザー認証情報を保存済み"
+  ],
+  "已删除": [
+    "已刪除",
+    "Deleted",
+    "削除済み"
+  ],
+  "已完成": [
+    "已完成",
+    "Completed",
+    "完了"
+  ],
+  "已恢复项目默认 DeepSeek，已保存的其他凭据仍会保留": [
+    "已恢復項目默認 DeepSeek，已保存的其他憑據仍會保留",
+    "Project default DeepSeek restored. Other credentials are retained.",
+    "既定の DeepSeek に戻しました。他の認証情報は保持されます。"
+  ],
+  "已有账号？": [
+    "已有賬號？",
+    "Already registered?",
+    "登録済みですか？"
+  ],
+  "开始日期时间": [
+    "開始日期時間",
+    "Start date and time",
+    "開始日時"
+  ],
+  "开始时间": [
+    "開始時間",
+    "Start time",
+    "開始日時"
+  ],
+  "开始时间（ISO 8601）": [
+    "開始時間（ISO 8601）",
+    "Start time (ISO 8601)",
+    "開始日時（ISO 8601）"
+  ],
+  "当前使用": [
+    "當前使用",
+    "Currently using",
+    "現在使用中"
+  ],
+  "当前使用项目默认 DeepSeek": [
+    "當前使用項目默認 DeepSeek",
+    "Using project default DeepSeek",
+    "既定の DeepSeek を使用中"
+  ],
+  "当前密码": [
+    "當前密碼",
+    "Current password",
+    "現在のパスワード"
+  ],
+  "当前提供商": [
+    "當前提供商",
+    "Current provider",
+    "現在のプロバイダー"
+  ],
+  "当前设备不支持文件分享": [
+    "目前裝置不支援檔案分享",
+    "File sharing is unavailable on this device",
+    "この端末ではファイル共有を利用できません"
+  ],
+  "当前运行环境不支持流式响应": [
+    "目前執行環境不支援串流回應",
+    "Streaming is unavailable in this environment",
+    "この環境ではストリーミングを利用できません"
+  ],
+  "当前选择缺少 API Key，保存后仍需完成配置才能调用模型": [
+    "當前選擇缺少 API Key，保存後仍需完成配置才能調用模型",
+    "An API key is required to call this model.",
+    "モデルの利用には API キーの設定が必要です。"
+  ],
+  "当天": [
+    "當天",
+    "Today",
+    "今日"
+  ],
+  "当月": [
+    "當月",
+    "Month",
+    "今月"
+  ],
+  "录音": [
+    "錄音",
+    "Record",
+    "録音"
+  ],
+  "待索引": [
+    "待索引",
+    "Pending indexing",
+    "索引待ち"
+  ],
+  "忘记密码？": [
+    "忘記密碼？",
+    "Forgot password?",
+    "パスワードをお忘れですか？"
+  ],
+  "总 Token": [
+    "總 Token",
+    "Total tokens",
+    "合計トークン"
+  ],
+  "恢复默认": [
+    "恢復默認",
+    "Restore defaults",
+    "既定に戻す"
+  ],
+  "恢复默认 DeepSeek": [
+    "恢復默認 DeepSeek",
+    "Restore default DeepSeek",
+    "既定の DeepSeek に戻す"
+  ],
+  "我的上传": [
+    "我的上傳",
+    "My uploads",
+    "自分のアップロード"
+  ],
+  "手机号": [
+    "手機號",
+    "Phone number",
+    "電話番号"
+  ],
+  "手机号登录": [
+    "手機號登錄",
+    "Phone sign-in",
+    "電話番号でログイン"
+  ],
+  "手机号验证": [
+    "手機號驗證",
+    "Phone verification",
+    "電話番号の確認"
+  ],
+  "报告生成失败，请检查所选时间段和模型服务": [
+    "報告生成失敗，請檢查所選時間段和模型服務",
+    "Report failed. Check the period and model service.",
+    "レポートを生成できませんでした。期間とモデルサービスを確認してください。"
+  ],
+  "按实际调用的提供商和模型汇总，便于比较不同模型的消耗。": [
+    "按實際調用的提供商和模型匯總，便於比較不同模型的消耗。",
+    "Usage is grouped by provider and model.",
+    "プロバイダーとモデルごとに使用量を集計します。"
+  ],
+  "提供商": [
+    "提供商",
+    "Provider",
+    "プロバイダー"
+  ],
+  "提示": [
+    "提示",
+    "Notice",
+    "お知らせ"
+  ],
+  "搜索": [
+    "搜索",
+    "Search",
+    "検索"
+  ],
+  "搜索会话标题": [
+    "搜索會話標題",
+    "Search session titles",
+    "セッション名を検索"
+  ],
+  "搜索文件名": [
+    "搜索文件名",
+    "Search file names",
+    "ファイル名を検索"
+  ],
+  "搜索文档名称": [
+    "搜索文檔名稱",
+    "Search document names",
+    "文書名を検索"
+  ],
+  "播放": [
+    "播放",
+    "Play",
+    "再生"
+  ],
+  "播放失败": [
+    "播放失敗",
+    "Playback failed",
+    "再生に失敗しました"
+  ],
+  "操作": [
+    "操作",
+    "Action",
+    "操作"
+  ],
+  "操作分析": [
+    "操作分析",
+    "Activity analysis",
+    "操作分析"
+  ],
+  "操作失败，请稍后重试": [
+    "操作失敗，請稍後重試",
+    "Operation failed. Try again later.",
+    "操作に失敗しました。後で再試行してください。"
+  ],
+  "操作失败，请重试": [
+    "操作失敗，請重試",
+    "Operation failed. Please retry.",
+    "操作に失敗しました。再試行してください。"
+  ],
+  "操作类型": [
+    "操作類型",
+    "Action type",
+    "操作の種類"
+  ],
+  "操作统计": [
+    "操作統計",
+    "Activity tracking",
+    "操作統計"
+  ],
+  "支持 JPEG、PNG、WebP，文件不超过 2 MB": [
+    "支持 JPEG、PNG、WebP，文件不超過 2 MB",
+    "JPEG, PNG and WebP up to 2 MB",
+    "JPEG、PNG、WebP に対応。2 MB以内"
+  ],
+  "支持 Word、Excel、PDF、Markdown 和图片，最大 20 MB。": [
+    "支持 Word、Excel、PDF、Markdown 和圖片，最大 20 MB。",
+    "Word, Excel, PDF, Markdown and images, up to 20 MB.",
+    "Word、Excel、PDF、Markdown、画像に対応。最大20 MB。"
+  ],
+  "收起文字": [
+    "收起文字",
+    "Hide transcript",
+    "文字を隠す"
+  ],
+  "放大图片": [
+    "放大圖片",
+    "Enlarge image",
+    "画像を拡大"
+  ],
+  "文件名": [
+    "文件名",
+    "File name",
+    "ファイル名"
+  ],
+  "文档名称": [
+    "文檔名稱",
+    "Document name",
+    "文書名"
+  ],
+  "文档已上传并索引": [
+    "文檔已上傳並索引",
+    "Document uploaded and indexed",
+    "文書のアップロードと索引作成が完了しました"
+  ],
+  "文档已删除": [
+    "文檔已刪除",
+    "Document deleted",
+    "文書を削除しました"
+  ],
+  "文档查阅": [
+    "文檔查閱",
+    "Document history",
+    "文書の閲覧履歴"
+  ],
+  "文档查阅记录": [
+    "文檔查閱記錄",
+    "Document history",
+    "文書閲覧履歴"
+  ],
+  "新会话": [
+    "新會話",
+    "New session",
+    "新しいセッション"
+  ],
+  "新密码": [
+    "新密碼",
+    "New password",
+    "新しいパスワード"
+  ],
+  "新密码需为 8–128 位，并同时包含字母和数字": [
+    "新密碼需為 8–128 位，並同時包含字母和數字",
+    "New password must be 8–128 characters with letters and numbers",
+    "新しいパスワードは英数字を含む8〜128文字です"
+  ],
+  "新标题": [
+    "新標題",
+    "New title",
+    "新しい名前"
+  ],
+  "无法访问麦克风": [
+    "無法訪問麥克風",
+    "Cannot access microphone",
+    "マイクにアクセスできません"
+  ],
+  "无法连接服务器，请确认后端服务已启动": [
+    "無法連線伺服器，請確認後端服務已啟動",
+    "Cannot connect to server. Check the backend service.",
+    "サーバーに接続できません。バックエンドを確認してください。"
+  ],
+  "时间": [
+    "時間",
+    "Time",
+    "日時"
+  ],
+  "昵称": [
+    "暱稱",
+    "Nickname",
+    "ニックネーム"
+  ],
+  "昵称不能超过 50 个字符": [
+    "暱稱不能超過 50 個字符",
+    "Nickname must be at most 50 characters",
+    "ニックネームは50文字以内です"
+  ],
+  "智能知识库助手": [
+    "智能知識庫助手",
+    "Knowledge assistant",
+    "ナレッジアシスタント"
+  ],
+  "暂无 Token 用量记录": [
+    "暫無 Token 用量記錄",
+    "No token usage records",
+    "トークン使用量の記録はありません"
+  ],
+  "暂无上传记录": [
+    "暫無上傳記錄",
+    "No uploads",
+    "アップロード履歴はありません"
+  ],
+  "暂无个人信息": [
+    "暫無個人信息",
+    "No personal information",
+    "個人情報はありません"
+  ],
+  "暂无会话": [
+    "暫無會話",
+    "No sessions",
+    "セッションはありません"
+  ],
+  "暂无操作记录": [
+    "暫無操作記錄",
+    "No activity records",
+    "操作履歴はありません"
+  ],
+  "暂无时长记录": [
+    "暫無時長記錄",
+    "No duration records",
+    "滞在時間の記録はありません"
+  ],
+  "暂无查阅记录": [
+    "暫無查閱記錄",
+    "No history",
+    "閲覧履歴はありません"
+  ],
+  "暂无记录": [
+    "暫無記錄",
+    "No records",
+    "記録はありません"
+  ],
+  "暂无默认文档": [
+    "暫無默認文檔",
+    "No default documents",
+    "既定の文書はありません"
+  ],
+  "更换头像": [
+    "更換頭像",
+    "Change photo",
+    "画像を変更"
+  ],
+  "更新密码": [
+    "更新密碼",
+    "Update password",
+    "パスワードを更新"
+  ],
+  "有什么可以帮你？": [
+    "有什麼可以幫你？",
+    "How can I help?",
+    "何かお手伝いできますか？"
+  ],
+  "未保存用户 Key": [
+    "未保存用戶 Key",
+    "No saved user key",
+    "ユーザーキーは未保存です"
+  ],
+  "未设置昵称": [
+    "未設置暱稱",
+    "No nickname set",
+    "ニックネーム未設定"
+  ],
+  "未识别到语音内容": [
+    "未識別到語音內容",
+    "No speech recognized",
+    "音声を認識できませんでした"
+  ],
+  "未配置 API Key": [
+    "未配置 API Key",
+    "API key not configured",
+    "APIキー未設定"
+  ],
+  "查看所选时间段的页面停留时长和模型 Token 用量。": [
+    "查看所選時間段的頁面停留時長和模型 Token 用量。",
+    "View time spent on pages and model token usage for the selected period.",
+    "選択期間のページ滞在時間とモデルのトークン使用量を表示します。"
+  ],
+  "查看转写": [
+    "查看轉寫",
+    "View transcript",
+    "文字起こしを表示"
+  ],
+  "查阅时间": [
+    "查閱時間",
+    "Viewed at",
+    "閲覧日時"
+  ],
+  "查阅记录": [
+    "查閱記錄",
+    "View history",
+    "閲覧履歴"
+  ],
+  "标题已更新": [
+    "標題已更新",
+    "Title updated",
+    "名前を変更しました"
+  ],
+  "模型": [
+    "模型",
+    "Model",
+    "モデル"
+  ],
+  "模型 Token 用量": [
+    "模型 Token 用量",
+    "Model token usage",
+    "モデルのトークン使用量"
+  ],
+  "模型设置": [
+    "模型設置",
+    "Model settings",
+    "モデル設定"
+  ],
+  "模型设置已保存，后续问答将使用所选模型": [
+    "模型設置已保存，後續問答將使用所選模型",
+    "Settings saved. Future chats will use this model.",
+    "設定を保存しました。今後のチャットで使用します。"
+  ],
+  "模型设置暂不可用": [
+    "模型設置暫不可用",
+    "Model settings unavailable",
+    "モデル設定を利用できません"
+  ],
+  "欢迎回来": [
+    "歡迎回來",
+    "Welcome back",
+    "おかえりなさい"
+  ],
+  "每个提供商独立保存一个 Key。恢复默认模型不会删除这些凭据。": [
+    "每個提供商獨立保存一個 Key。恢復默認模型不會刪除這些憑據。",
+    "Each provider has its own key. Restoring defaults keeps credentials.",
+    "各プロバイダーのキーは個別に保存されます。既定に戻しても認証情報は残ります。"
+  ],
+  "没有用户模型偏好时自动回退到项目默认 DeepSeek。问答和操作分析报告都会使用这里保存的配置。": [
+    "沒有用戶模型偏好時自動回退到項目默認 DeepSeek。問答和操作分析報告都會使用這裡保存的配置。",
+    "Without a preference, the project default DeepSeek is used. Chat and reports use these settings.",
+    "未設定の場合は既定の DeepSeek を使用します。チャットとレポートにこの設定が適用されます。"
+  ],
+  "注 册": [
+    "注 冊",
+    "Register",
+    "登録"
+  ],
+  "注册": [
+    "註冊",
+    "Register",
+    "登録"
+  ],
+  "注册成功": [
+    "註冊成功",
+    "Registration successful",
+    "登録しました"
+  ],
+  "注册成功，请使用新账号登录": [
+    "註冊成功，請使用新賬號登錄",
+    "Registration complete. Please sign in.",
+    "登録が完了しました。ログインしてください。"
+  ],
+  "添加知识文档": [
+    "添加知識文檔",
+    "Add knowledge document",
+    "ナレッジ文書を追加"
+  ],
+  "清除 Key": [
+    "清除 Key",
+    "Clear key",
+    "キーを削除"
+  ],
+  "清除当前提供商凭据": [
+    "清除當前提供商憑據",
+    "Clear provider credentials",
+    "プロバイダーの認証情報を削除"
+  ],
+  "爱好": [
+    "愛好",
+    "Hobbies",
+    "趣味"
+  ],
+  "爱好不能超过 500 个字符": [
+    "愛好不能超過 500 個字符",
+    "Hobbies must be at most 500 characters",
+    "趣味は500文字以内です"
+  ],
+  "片段数": [
+    "片段數",
+    "Chunks",
+    "チャンク数"
+  ],
+  "状态": [
+    "狀態",
+    "Status",
+    "状態"
+  ],
+  "生成并下载": [
+    "生成並下載",
+    "Generate and download",
+    "生成してダウンロード"
+  ],
+  "生成并分享报告": [
+    "生成並分享報告",
+    "Generate and share report",
+    "レポートを生成して共有"
+  ],
+  "生成报告时，所选时间段的操作次数汇总将发送给模型服务。": [
+    "生成報告時，所選時間段的操作次數匯總將發送給模型服務。",
+    "Report generation sends aggregated action counts for the selected period to the model service.",
+    "レポート生成時に選択期間の操作回数の集計をモデルサービスに送信します。"
+  ],
+  "生日（YYYY-MM-DD）": [
+    "生日（YYYY-MM-DD）",
+    "Birth date (YYYY-MM-DD)",
+    "生年月日（YYYY-MM-DD）"
+  ],
+  "用户凭据": [
+    "用戶憑據",
+    "User credentials",
+    "ユーザー認証情報"
+  ],
+  "用户配置": [
+    "用戶配置",
+    "User configuration",
+    "ユーザー設定"
+  ],
+  "留空保留已保存 Key，输入新值则替换": [
+    "留空保留已保存 Key，輸入新值則替換",
+    "Leave blank to keep the saved key, or enter a replacement.",
+    "空欄で保存済みキーを維持します。入力すると置き換えます。"
+  ],
+  "登 录": [
+    "登入",
+    "Sign in",
+    "ログイン"
+  ],
+  "登录": [
+    "登入",
+    "Sign in",
+    "ログイン"
+  ],
+  "登录后继续你的知识探索。": [
+    "登錄後繼續你的知識探索。",
+    "Sign in to continue exploring your knowledge.",
+    "ログインしてナレッジを活用しましょう。"
+  ],
+  "登录成功": [
+    "登錄成功",
+    "Signed in",
+    "ログインしました"
+  ],
+  "登录方式": [
+    "登錄方式",
+    "Sign-in method",
+    "ログイン方法"
+  ],
+  "知识库": [
+    "知識庫",
+    "Knowledge base",
+    "ナレッジベース"
+  ],
+  "知识库问答": [
+    "知識庫問答",
+    "Knowledge chat",
+    "ナレッジチャット"
+  ],
+  "知识问答": [
+    "知識問答",
+    "Knowledge chat",
+    "ナレッジチャット"
+  ],
+  "确认密码": [
+    "確認密碼",
+    "Confirm password",
+    "パスワードの確認"
+  ],
+  "确认新密码": [
+    "確認新密碼",
+    "Confirm new password",
+    "新しいパスワードの確認"
+  ],
+  "确认重置": [
+    "確認重置",
+    "Confirm reset",
+    "リセットを確認"
+  ],
+  "秒内有效": [
+    "秒內有效",
+    " seconds remaining",
+    "秒以内に有効"
+  ],
+  "移除头像": [
+    "移除頭像",
+    "Remove photo",
+    "画像を削除"
+  ],
+  "立即注册": [
+    "立即註冊",
+    "Register now",
+    "今すぐ登録"
+  ],
+  "简单、清晰的使用体验": [
+    "簡單、清晰的使用體驗",
+    "A simple, clear experience",
+    "シンプルでわかりやすい操作"
+  ],
+  "索引完成": [
+    "索引完成",
+    "Index complete",
+    "索引作成完了"
+  ],
+  "索引状态": [
+    "索引狀態",
+    "Index status",
+    "索引の状態"
+  ],
+  "结束日期时间": [
+    "結束日期時間",
+    "End date and time",
+    "終了日時"
+  ],
+  "结束时间": [
+    "結束時間",
+    "End time",
+    "終了日時"
+  ],
+  "结束时间（ISO 8601）": [
+    "結束時間（ISO 8601）",
+    "End time (ISO 8601)",
+    "終了日時（ISO 8601）"
+  ],
+  "统计": [
+    "統計",
+    "Statistics",
+    "統計"
+  ],
+  "统计仅记录页面访问和时长。": [
+    "統計僅記錄頁面訪問和時長。",
+    "Tracking records page visits and duration only.",
+    "ページの訪問と滞在時間のみ記録します。"
+  ],
+  "统计数据暂不可用": [
+    "統計數據暫不可用",
+    "Statistics unavailable",
+    "統計を表示できません"
+  ],
+  "统计数据暂不可用，请稍后刷新页面": [
+    "統計數據暫不可用，請稍後刷新頁面",
+    "Statistics are unavailable. Refresh later.",
+    "統計を表示できません。後で更新してください。"
+  ],
+  "维护你的联系方式和个人资料，让账户信息保持最新。": [
+    "維護你的聯繫方式和個人資料，讓賬戶信息保持最新。",
+    "Keep your contact details and profile up to date.",
+    "連絡先とプロフィールを最新の状態に保ちます。"
+  ],
+  "缺少凭据": [
+    "缺少憑據",
+    "Missing credentials",
+    "認証情報がありません"
+  ],
+  "联网搜索": [
+    "聯網搜索",
+    "Web search",
+    "ウェブ検索"
+  ],
+  "至": [
+    "至",
+    "to",
+    "〜"
+  ],
+  "获取验证码": [
+    "獲取驗證碼",
+    "Get code",
+    "コードを取得"
+  ],
+  "让每一次提问，": [
+    "讓每一次提問，",
+    "Make every question",
+    "すべての質問に"
+  ],
+  "设置": [
+    "設置",
+    "Settings",
+    "設定"
+  ],
+  "设置仅对当前账号生效，不会影响其他用户": [
+    "設置僅對當前賬號生效，不會影響其他用戶",
+    "Settings apply only to this account.",
+    "設定はこのアカウントにのみ適用されます。"
+  ],
+  "语言": [
+    "語言",
+    "Language",
+    "言語"
+  ],
+  "语音转写失败": [
+    "語音轉寫失敗",
+    "Transcription failed",
+    "文字起こしに失敗しました"
+  ],
+  "语音输入": [
+    "語音輸入",
+    "Voice input",
+    "音声入力"
+  ],
+  "请允许麦克风访问": [
+    "請允許麥克風訪問",
+    "Allow microphone access",
+    "マイクへのアクセスを許可してください"
+  ],
+  "请先创建会话": [
+    "請先創建會話",
+    "Create a session first",
+    "先にセッションを作成してください"
+  ],
+  "请再次输入密码": [
+    "請再次輸入密碼",
+    "Re-enter password",
+    "パスワードを再入力してください"
+  ],
+  "请再次输入新密码": [
+    "請再次輸入新密碼",
+    "Re-enter new password",
+    "新しいパスワードを再入力してください"
+  ],
+  "请查收收件箱和垃圾邮件，验证码": [
+    "請查收收件箱和垃圾郵件，驗證碼",
+    "Check your inbox and spam folder. Code",
+    "受信箱と迷惑メールを確認してください。コード"
+  ],
+  "请查收账号绑定的邮箱": [
+    "請查收賬號綁定的郵箱",
+    "Check your registered email",
+    "登録メールを確認してください"
+  ],
+  "请求失败": [
+    "請求失敗",
+    "Request failed",
+    "リクエストに失敗しました"
+  ],
+  "请求超时，请稍后重试": [
+    "請求逾時，請稍後重試",
+    "Request timed out. Try again later.",
+    "タイムアウトしました。後で再試行してください。"
+  ],
+  "请设置密码": [
+    "請設置密碼",
+    "Set a password",
+    "パスワードを設定してください"
+  ],
+  "请设置新密码": [
+    "請設置新密碼",
+    "Set a new password",
+    "新しいパスワードを設定してください"
+  ],
+  "请输入": [
+    "請輸入",
+    "Enter",
+    "入力してください"
+  ],
+  "请输入 1 至 200 个字符": [
+    "請輸入 1 至 200 個字符",
+    "Enter 1 to 200 characters",
+    "1〜200文字で入力してください"
+  ],
+  "请输入 11 位手机号": [
+    "請輸入 11 位手機號",
+    "Enter an 11-digit phone number",
+    "11桁の電話番号を入力"
+  ],
+  "请输入密码": [
+    "請輸入密碼",
+    "Enter password",
+    "パスワードを入力してください"
+  ],
+  "请输入当前密码": [
+    "請輸入當前密碼",
+    "Enter current password",
+    "現在のパスワードを入力してください"
+  ],
+  "请输入手机号": [
+    "請輸入手機號",
+    "Enter phone number",
+    "電話番号を入力してください"
+  ],
+  "请输入新密码": [
+    "請輸入新密碼",
+    "Enter new password",
+    "新しいパスワードを入力してください"
+  ],
+  "请输入正确的 11 位手机号": [
+    "請輸入正確的 11 位手機號",
+    "Enter a valid 11-digit phone number",
+    "11桁の電話番号を入力してください"
+  ],
+  "请输入正确的邮箱地址": [
+    "請輸入正確的郵箱地址",
+    "Enter a valid email address",
+    "有効なメールアドレスを入力してください"
+  ],
+  "请输入登录密码": [
+    "請輸入登錄密碼",
+    "Enter your password",
+    "パスワードを入力"
+  ],
+  "请输入邮箱": [
+    "請輸入郵箱",
+    "Enter email",
+    "メールアドレスを入力してください"
+  ],
+  "请输入验证码": [
+    "請輸入驗證碼",
+    "Enter verification code",
+    "確認コードを入力してください"
+  ],
+  "请选择不超过 90 天的有效时间范围": [
+    "請選擇不超過 90 天的有效時間範圍",
+    "Select a valid period of up to 90 days",
+    "90日以内の有効な期間を選択してください"
+  ],
+  "请选择提供商和模型": [
+    "請選擇提供商和模型",
+    "Select a provider and model",
+    "プロバイダーとモデルを選択してください"
+  ],
+  "请重新登录": [
+    "請重新登錄",
+    "Please sign in again",
+    "再度ログインしてください"
+  ],
+  "读取会话失败": [
+    "讀取會話失敗",
+    "Could not read session",
+    "セッションを取得できませんでした"
+  ],
+  "读取文档失败": [
+    "讀取文檔失敗",
+    "Could not read document",
+    "文書を取得できませんでした"
+  ],
+  "账户": [
+    "賬戶",
+    "Account",
+    "アカウント"
+  ],
+  "账户头像": [
+    "賬戶頭像",
+    "Account photo",
+    "アカウント画像"
+  ],
+  "账户统计": [
+    "賬戶統計",
+    "Account statistics",
+    "アカウント統計"
+  ],
+  "账户设置": [
+    "賬戶設置",
+    "Account settings",
+    "アカウント設定"
+  ],
+  "资料已保存": [
+    "資料已保存",
+    "Profile saved",
+    "プロフィールを保存しました"
+  ],
+  "输入": [
+    "輸入",
+    "Input",
+    "入力"
+  ],
+  "输入 Token": [
+    "輸入 Token",
+    "Input tokens",
+    "入力トークン"
+  ],
+  "输入会话标题": [
+    "輸入會話標題",
+    "Enter session title",
+    "セッション名を入力"
+  ],
+  "输入关键词": [
+    "輸入關鍵詞",
+    "Enter keyword",
+    "キーワードを入力"
+  ],
+  "输出": [
+    "輸出",
+    "Output",
+    "出力"
+  ],
+  "输出 Token": [
+    "輸出 Token",
+    "Output tokens",
+    "出力トークン"
+  ],
+  "返回登录": [
+    "返回登錄",
+    "Back to sign-in",
+    "ログインに戻る"
+  ],
+  "返回设置": [
+    "返回設置",
+    "Back to settings",
+    "設定に戻る"
+  ],
+  "还没有账号？": [
+    "還沒有賬號？",
+    "No account yet?",
+    "アカウントをお持ちでないですか？"
+  ],
+  "退出": [
+    "退出",
+    "Sign out",
+    "ログアウト"
+  ],
+  "退出登录": [
+    "退出登錄",
+    "Sign out",
+    "ログアウト"
+  ],
+  "退出请求未完成，本地会话已清除": [
+    "退出請求未完成，本地會話已清除",
+    "Sign-out request failed. Local session cleared.",
+    "ログアウト要求は完了しませんでした。ローカルセッションを消去しました。"
+  ],
+  "选择出生日期": [
+    "選擇出生日期",
+    "Select birth date",
+    "生年月日を選択"
+  ],
+  "选择图片": [
+    "選擇圖片",
+    "Select image",
+    "画像を選択"
+  ],
+  "选择并上传文档": [
+    "選擇並上傳文檔",
+    "Select and upload document",
+    "文書を選択してアップロード"
+  ],
+  "选择文件": [
+    "選擇文件",
+    "Choose file",
+    "ファイルを選択"
+  ],
+  "选择问答使用的模型，并管理保存在服务端的 API Key。": [
+    "選擇問答使用的模型，並管理保存在服務端的 API Key。",
+    "Choose a chat model and manage server-stored API keys.",
+    "チャットモデルを選択し、サーバーに保存する API キーを管理します。"
+  ],
+  "邮件验证码": [
+    "郵件驗證碼",
+    "Email verification code",
+    "メール確認コード"
+  ],
+  "邮箱": [
+    "郵箱",
+    "Email",
+    "メールアドレス"
+  ],
+  "邮箱和手机号可用于登录，且不能与其他账号重复": [
+    "郵箱和手機號可用於登錄，且不能與其他賬號重復",
+    "Email and phone can be used to sign in and must be unique.",
+    "メールと電話番号はログインに使えます。他のアカウントと重複できません。"
+  ],
+  "邮箱登录": [
+    "郵箱登錄",
+    "Email sign-in",
+    "メールでログイン"
+  ],
+  "邮箱验证": [
+    "郵箱驗證",
+    "Email verification",
+    "メール確認"
+  ],
+  "都有可靠的答案。": [
+    "都有可靠的答案。",
+    "a reliable answer.",
+    "信頼できる回答を。"
+  ],
+  "重新加载": [
+    "重新加載",
+    "Reload",
+    "再読み込み"
+  ],
+  "重置": [
+    "重置",
+    "Reset",
+    "リセット"
+  ],
+  "重置密码": [
+    "重置密碼",
+    "Reset password",
+    "パスワードをリセット"
+  ],
+  "重置密码验证方式": [
+    "重置密碼驗證方式",
+    "Password reset method",
+    "パスワードの確認方法"
+  ],
+  "重试": [
+    "重試",
+    "Retry",
+    "再試行"
+  ],
+  "重试失败，请查看后端日志": [
+    "重試失敗，請查看後端日誌",
+    "Retry failed. Check backend logs.",
+    "再試行に失敗しました。ログを確認してください。"
+  ],
+  "问答": [
+    "問答",
+    "Chat",
+    "チャット"
+  ],
+  "问答失败": [
+    "問答失敗",
+    "Chat failed",
+    "チャットに失敗しました"
+  ],
+  "问答模型": [
+    "問答模型",
+    "Chat model",
+    "チャットモデル"
+  ],
+  "集中管理你的知识，在安全、独立的会话中与智能助手交流。": [
+    "集中管理你的知識，在安全、獨立的會話中與智能助手交流。",
+    "Manage your knowledge and chat in independent sessions.",
+    "ナレッジを管理し、独立したセッションでアシスタントと会話します。"
+  ],
+  "音频": [
+    "音頻",
+    "Audio",
+    "音声"
+  ],
+  "音频加载失败": [
+    "音頻加載失敗",
+    "Audio failed to load",
+    "音声を読み込めませんでした"
+  ],
+  "页面停留时长": [
+    "頁面停留時長",
+    "Page duration",
+    "ページ滞在時間"
+  ],
+  "页面停留统计需在操作分析中启用": [
+    "頁面停留統計需在操作分析中啓用",
+    "Enable page tracking in Activity analysis",
+    "操作分析でページ滞在時間の記録を有効にしてください"
+  ],
+  "项目凭据": [
+    "項目憑據",
+    "Project credentials",
+    "プロジェクト認証情報"
+  ],
+  "项目默认": [
+    "項目默認",
+    "Project default",
+    "プロジェクトの既定値"
+  ],
+  "项目默认 DeepSeek Key 未配置": [
+    "項目默認 DeepSeek Key 未配置",
+    "Project default DeepSeek key not configured",
+    "既定の DeepSeek キーが未設定です"
+  ],
+  "预览": [
+    "預覽",
+    "Preview",
+    "プレビュー"
+  ],
+  "预览失败，请尝试下载文档": [
+    "預覽失敗，請嘗試下載文檔",
+    "Preview failed. Try downloading the document.",
+    "プレビューできません。文書をダウンロードしてください。"
+  ],
+  "验证码": [
+    "驗證碼",
+    "Verification code",
+    "確認コード"
+  ],
+  "验证码为 6 位数字": [
+    "驗證碼為 6 位數字",
+    "Code must contain 6 digits",
+    "確認コードは6桁です"
+  ],
+  "验证码已发送至当前填写的邮箱": [
+    "驗證碼已發送至當前填寫的郵箱",
+    "Code sent to the entered email",
+    "入力したメールにコードを送信しました"
+  ],
+  "验证码已发送至账号绑定的邮箱": [
+    "驗證碼已發送至賬號綁定的郵箱",
+    "Code sent to your registered email",
+    "登録メールにコードを送信しました"
+  ],
+  "默认文档": [
+    "默認文檔",
+    "Default documents",
+    "既定の文書"
+  ],
+  "＋ 新建会话": [
+    "＋ 新建會話",
+    "＋ New session",
+    "＋ セッション作成"
+  ]
+}

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, Text, TextInput, View } from 'react-native';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder } from 'expo-audio';
@@ -17,11 +18,11 @@ function Voice({ id, text }: { id: string; text: string }) {
         player.replace(local);
       }
       player.play();
-    } catch (e) { Alert.alert('播放失败', errorText(e)); }
+    } catch (e) { Alert.alert(t("播放失败"), errorText(e)); }
   }
   return <View style={{ gap: 8 }}><View style={styles.row}>
-    <Button secondary title="▶ 播放" onPress={play} />
-    <Button secondary title={show ? '收起文字' : '查看转写'} onPress={() => setShow(!show)} />
+    <Button secondary title={t("▶ 播放")} onPress={play} />
+    <Button secondary title={show ? t("收起文字") : t("查看转写")} onPress={() => setShow(!show)} />
   </View>{show && <Text style={styles.text}>{text}</Text>}</View>;
 }
 
@@ -36,7 +37,7 @@ export default function ChatScreen() {
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [title, setTitle] = useState('');
-  const fail = (e: unknown) => Alert.alert('提示', errorText(e));
+  const fail = (e: unknown) => Alert.alert(t("提示"), errorText(e));
   async function select(id: string) {
     try {
       const list = await json('/chat/sessions/' + id + '/messages');
@@ -62,12 +63,12 @@ export default function ChatScreen() {
   }, []);
   async function create() {
     try {
-      const item = await json('/chat/sessions', 'POST', { title: '新会话' });
+      const item = await json('/chat/sessions', 'POST', { title: t("新会话") });
       setSessions(s => [item, ...s]); setSelected(item.id); setMessages([]); setSessionsOpen(false);
     } catch (e) { fail(e); }
   }
   async function remove() {
-    Alert.alert('删除会话', '删除后会话将从列表隐藏。', [{ text:'取消' }, { text:'删除', style:'destructive', onPress: async () => {
+    Alert.alert(t("删除会话"), t("删除后会话将从列表隐藏。"), [{ text:t("取消") }, { text:t("删除"), style:'destructive', onPress: async () => {
       try { await json('/chat/sessions/' + selected, 'DELETE'); setSelected(''); setMessages([]); await load(); }
       catch (e) { fail(e); }
     } }]);
@@ -102,7 +103,7 @@ export default function ChatScreen() {
     try {
       const r = await request('/voice/recordings', 'POST', fileForm(asset));
       const data = await r.json();
-      if (!data.text?.trim()) throw new Error('未识别到语音内容');
+      if (!data.text?.trim()) throw new Error(t("未识别到语音内容"));
       await ask(data.text, data.id);
     } catch (e) { fail(e); } finally { setBusy(false); }
   }
@@ -113,7 +114,7 @@ export default function ChatScreen() {
         if (recorder.uri) await upload({ uri:recorder.uri, name:'recording.m4a', mimeType:'audio/mp4' });
       } else {
         const permission = await AudioModule.requestRecordingPermissionsAsync();
-        if (!permission.granted) throw new Error('请允许麦克风访问');
+        if (!permission.granted) throw new Error(t("请允许麦克风访问"));
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync(); recorder.record(); setRecording(true);
       }
@@ -122,16 +123,16 @@ export default function ChatScreen() {
   async function pickAudio() { try { const file = await pickFile('audio/*'); if (file) await upload(file); } catch (e) { fail(e); } }
   return <View style={styles.page}>
     <View style={{ padding:16, gap:10 }}>
-      <Text style={styles.title}>知识问答</Text>
-      <View style={styles.row}><Button secondary title="会话列表" onPress={() => setSessionsOpen(!sessionsOpen)} />
-        <Button secondary title="新会话" disabled={busy || recording} onPress={create} /></View>
+      <Text style={styles.title}>{t("知识问答")}</Text>
+      <View style={styles.row}><Button secondary title={t("会话列表")} onPress={() => setSessionsOpen(!sessionsOpen)} />
+        <Button secondary title={t("新会话")} disabled={busy || recording} onPress={create} /></View>
       {sessionsOpen && <Card>{sessions.map(s => <Button key={s.id} secondary title={s.title} onPress={() => select(s.id)} />)}</Card>}
-      {selected ? <Text style={styles.muted}>{sessions.find(s => s.id === selected)?.title}</Text> : <Empty text="请先创建会话" />}
-      {selected && sessionsOpen && <><TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="新标题" />
-        <Button secondary title="修改标题" onPress={rename} /><Button danger title="删除会话" onPress={remove} /></>}
+      {selected ? <Text style={styles.muted}>{sessions.find(s => s.id === selected)?.title}</Text> : <Empty text={t("请先创建会话")} />}
+      {selected && sessionsOpen && <><TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder={t("新标题")} />
+        <Button secondary title={t("修改标题")} onPress={rename} /><Button danger title={t("删除会话")} onPress={remove} /></>}
     </View>
     <ScrollView style={{ flex:1 }} contentContainerStyle={{ padding:16, gap:12 }} keyboardShouldPersistTaps="handled">
-      {messages.map((m,i) => <Card key={i}><Text style={styles.muted}>{m.role === 'user' ? '你' : 'RAG Agent'}</Text>
+      {messages.map((m,i) => <Card key={i}><Text style={styles.muted}>{m.role === 'user' ? t("你") : 'RAG Agent'}</Text>
         {m.voice_recording_id ? <Voice id={m.voice_recording_id} text={m.content} /> : <Text style={styles.text}>{m.content}{m.streaming ? ' ▍' : ''}</Text>}
         {(m.sources || []).map((s:any,n:number) => <Text key={n} style={styles.muted}
           onPress={s.source === 'web' && /^https?:\/\//i.test(s.url || '') ? () => Linking.openURL(s.url).catch(fail) : undefined}>
@@ -139,11 +140,11 @@ export default function ChatScreen() {
       </Card>)}
     </ScrollView>
     <View style={{ padding:16, gap:10, backgroundColor:colors.card }}>
-      <TextInput style={styles.input} multiline value={question} onChangeText={setQuestion} placeholder="向知识库提问" />
-      <Segments value={web ? 'yes':'no'} onChange={v => setWeb(v === 'yes')} options={[{id:'no',label:'知识库'},{id:'yes',label:'联网搜索'}]} />
-      <View style={styles.row}><Button secondary title={recording ? '停止录音':'录音'} disabled={!selected || busy} onPress={record} />
-        <Button secondary title="音频" disabled={!selected || busy || recording} onPress={pickAudio} />
-        <Button title="发送" disabled={!selected || busy || recording || !question.trim()} onPress={() => ask()} /></View>
+      <TextInput style={styles.input} multiline value={question} onChangeText={setQuestion} placeholder={t("向知识库提问")} />
+      <Segments value={web ? 'yes':'no'} onChange={v => setWeb(v === 'yes')} options={[{id:'no',label:t("知识库")},{id:'yes',label:t("联网搜索")}]} />
+      <View style={styles.row}><Button secondary title={recording ? t("停止录音"):t("录音")} disabled={!selected || busy} onPress={record} />
+        <Button secondary title={t("音频")} disabled={!selected || busy || recording} onPress={pickAudio} />
+        <Button title={t("发送")} disabled={!selected || busy || recording || !question.trim()} onPress={() => ask()} /></View>
     </View>
   </View>;
 }

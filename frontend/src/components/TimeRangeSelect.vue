@@ -1,4 +1,6 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import { computed } from "vue";
 import { rangeOptions, timeRange, datesToRange, rangeToDates } from "../utils/time-range";
 
@@ -15,10 +17,10 @@ const dates = computed({
     if (range) emit("update:modelValue", range);
   },
 });
-const shortcuts = rangeOptions.map(option => ({
-  text: option.label,
+const shortcuts = computed(() => rangeOptions.map(option => ({
+  text: t(option.label),
   value: () => rangeToDates(timeRange(option.value)),
-}));
+})));
 function changed(value) {
   if (!value) {
     emit("change", null);
@@ -31,8 +33,8 @@ function changed(value) {
 
 <template>
   <el-date-picker v-model="dates" type="datetimerange" :shortcuts="shortcuts"
-                  clearable start-placeholder="开始日期时间" end-placeholder="结束日期时间"
-                  range-separator="至" class="time-range-picker" @change="changed" />
+                  clearable :start-placeholder="t('开始日期时间')" :end-placeholder="t('结束日期时间')"
+                  :range-separator="t('至')" class="time-range-picker" @change="changed" />
 </template>
 
 <style scoped>

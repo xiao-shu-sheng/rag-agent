@@ -1,4 +1,6 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import PreviewImage from "../components/PreviewImage.vue";
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
@@ -48,9 +50,9 @@ const profileRules = {
   email: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请输入邮箱"));
+        if (!value) return callback(new Error(t('请输入邮箱')));
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
-          return callback(new Error("请输入正确的邮箱地址"));
+          return callback(new Error(t('请输入正确的邮箱地址')));
         }
         callback();
       },
@@ -60,28 +62,28 @@ const profileRules = {
   phone: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请输入手机号"));
+        if (!value) return callback(new Error(t('请输入手机号')));
         if (!/^1[3-9]\d{9}$/.test(value)) {
-          return callback(new Error("请输入正确的 11 位手机号"));
+          return callback(new Error(t('请输入正确的 11 位手机号')));
         }
         callback();
       },
       trigger: "blur",
     },
   ],
-  nickname: [{ max: 50, message: "昵称不能超过 50 个字符", trigger: "blur" }],
-  hobbies: [{ max: 500, message: "爱好不能超过 500 个字符", trigger: "blur" }],
-  bio: [{ max: 1000, message: "个人介绍不能超过 1000 个字符", trigger: "blur" }],
+  nickname: [{ max: 50, get message() { return t('昵称不能超过 50 个字符'); }, trigger: "blur" }],
+  hobbies: [{ max: 500, get message() { return t('爱好不能超过 500 个字符'); }, trigger: "blur" }],
+  bio: [{ max: 1000, get message() { return t('个人介绍不能超过 1000 个字符'); }, trigger: "blur" }],
 };
 
 const passwordRules = {
-  current_password: [{ required: true, message: "请输入当前密码", trigger: "blur" }],
+  current_password: [{ required: true, get message() { return t('请输入当前密码'); }, trigger: "blur" }],
   new_password: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请输入新密码"));
+        if (!value) return callback(new Error(t('请输入新密码')));
         if (value.length < 8 || value.length > 128 || !/[A-Za-z]/.test(value) || !/\d/.test(value)) {
-          return callback(new Error("密码需为 8–128 位，并同时包含字母和数字"));
+          return callback(new Error(t('密码需为 8–128 位，并同时包含字母和数字')));
         }
         if (passwords.confirm_password) {
           passwordRef.value?.validateField("confirm_password").catch(() => {});
@@ -94,8 +96,8 @@ const passwordRules = {
   confirm_password: [
     {
       validator: (_rule, value, callback) => {
-        if (!value) return callback(new Error("请再次输入新密码"));
-        if (value !== passwords.new_password) return callback(new Error("两次输入的密码不一致"));
+        if (!value) return callback(new Error(t('请再次输入新密码')));
+        if (value !== passwords.new_password) return callback(new Error(t('两次输入的密码不一致')));
         callback();
       },
       trigger: "blur",
@@ -148,12 +150,12 @@ function selectAvatar(event) {
   if (!file) return;
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (file.type && !allowedTypes.includes(file.type)) {
-    ElMessage.error("头像仅支持 JPEG、PNG 或 WebP 图片");
+    ElMessage.error(t('头像仅支持 JPEG、PNG 或 WebP 图片'));
     resetFileInput();
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
-    ElMessage.error("头像文件不能超过 2 MB");
+    ElMessage.error(t('头像文件不能超过 2 MB'));
     resetFileInput();
     return;
   }
@@ -178,7 +180,7 @@ async function saveProfile() {
       bio: profile.bio.trim() || null,
     });
     fillProfile();
-    ElMessage.success("个人信息已保存");
+    ElMessage.success(t('个人信息已保存'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -194,7 +196,7 @@ async function saveAvatar() {
     avatarFile.value = null;
     resetFileInput();
     await loadAvatar();
-    ElMessage.success("头像已更新");
+    ElMessage.success(t('头像已更新'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -216,7 +218,7 @@ async function removeAvatar() {
     avatarFile.value = null;
     resetFileInput();
     clearPreview();
-    ElMessage.success("头像已移除");
+    ElMessage.success(t('头像已移除'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -238,7 +240,7 @@ async function savePassword() {
     });
     Object.assign(passwords, { current_password: "", new_password: "", confirm_password: "" });
     passwordRef.value.clearValidate();
-    ElMessage.success("密码已修改");
+    ElMessage.success(t('密码已修改'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -264,9 +266,9 @@ onBeforeUnmount(clearPreview);
 <template>
   <main class="account-container profile-page">
     <section class="account-heading">
-      <p class="account-eyebrow">账户设置</p>
-      <h1>个人信息设置</h1>
-      <p>维护你的联系方式和个人资料，让账户信息保持最新。</p>
+      <p class="account-eyebrow">{{ t('账户设置') }}</p>
+      <h1>{{ t('个人信息设置') }}</h1>
+      <p>{{ t('维护你的联系方式和个人资料，让账户信息保持最新。') }}</p>
     </section>
 
     <el-skeleton v-if="!pageReady" :rows="8" animated />
@@ -275,19 +277,19 @@ onBeforeUnmount(clearPreview);
         <template #header>
           <div class="account-card-header">
             <div>
-              <h2>基本资料</h2>
-              <p>邮箱和手机号可用于登录，且不能与其他账号重复</p>
+              <h2>{{ t('基本资料') }}</h2>
+              <p>{{ t('邮箱和手机号可用于登录，且不能与其他账号重复') }}</p>
             </div>
           </div>
         </template>
 
         <div class="profile-layout">
-          <section class="avatar-panel" aria-label="头像设置">
-            <PreviewImage v-if="avatarPreview" class="profile-avatar-image" :src="avatarPreview" alt="个人头像" fit="cover" />
+          <section class="avatar-panel" :aria-label="t('头像设置')">
+            <PreviewImage v-if="avatarPreview" class="profile-avatar-image" :src="avatarPreview" :alt="t('个人头像')" fit="cover" />
             <el-avatar v-else :size="112">
               {{ avatarInitial }}
             </el-avatar>
-            <strong>{{ profile.nickname || "未设置昵称" }}</strong>
+            <strong>{{ profile.nickname || t('未设置昵称') }}</strong>
             <span>{{ auth.user.email }}</span>
             <input
               ref="fileInput"
@@ -297,16 +299,16 @@ onBeforeUnmount(clearPreview);
               @change="selectAvatar"
             />
             <div class="avatar-actions">
-              <el-button @click="fileInput?.click()">选择图片</el-button>
+              <el-button @click="fileInput?.click()">{{ t('选择图片') }}</el-button>
               <el-button
                 type="primary"
                 :disabled="!avatarFile"
                 :loading="savingAvatar"
                 @click="saveAvatar"
               >
-                保存头像
+                {{ t('保存头像') }}
               </el-button>
-              <el-button v-if="avatarFile" @click="cancelAvatarSelection">取消选择</el-button>
+              <el-button v-if="avatarFile" @click="cancelAvatarSelection">{{ t('取消选择') }}</el-button>
               <el-button
                 v-if="auth.user.has_avatar"
                 type="danger"
@@ -314,10 +316,10 @@ onBeforeUnmount(clearPreview);
                 :loading="removingAvatar"
                 @click="removeAvatar"
               >
-                移除头像
+                {{ t('移除头像') }}
               </el-button>
             </div>
-            <small>支持 JPEG、PNG、WebP，文件不超过 2 MB</small>
+            <small>{{ t('支持 JPEG、PNG、WebP，文件不超过 2 MB') }}</small>
           </section>
 
           <el-form
@@ -328,53 +330,53 @@ onBeforeUnmount(clearPreview);
             @submit.prevent="saveProfile"
           >
             <div class="form-grid">
-              <el-form-item label="邮箱" prop="email">
+              <el-form-item :label="t('邮箱')" prop="email">
                 <el-input v-model.trim="profile.email" type="email" autocomplete="email" />
               </el-form-item>
-              <el-form-item label="手机号" prop="phone">
+              <el-form-item :label="t('手机号')" prop="phone">
                 <el-input
                   v-model.trim="profile.phone"
                   maxlength="11"
                   autocomplete="tel"
-                  placeholder="11 位手机号"
+                  :placeholder="t('11 位手机号')"
                 />
               </el-form-item>
             </div>
             <div class="form-grid">
-              <el-form-item label="昵称" prop="nickname">
-                <el-input v-model="profile.nickname" maxlength="50" placeholder="你的称呼" />
+              <el-form-item :label="t('昵称')" prop="nickname">
+                <el-input v-model="profile.nickname" maxlength="50" :placeholder="t('你的称呼')" />
               </el-form-item>
-              <el-form-item label="出生年月日" prop="birth_date">
+              <el-form-item :label="t('出生年月日')" prop="birth_date">
                 <el-date-picker
                   v-model="profile.birth_date"
                   type="date"
                   value-format="YYYY-MM-DD"
-                  placeholder="选择出生日期"
+                  :placeholder="t('选择出生日期')"
                   :disabled-date="(date) => date.getTime() > Date.now()"
                   style="width: 100%"
                 />
               </el-form-item>
             </div>
-            <el-form-item label="爱好" prop="hobbies">
+            <el-form-item :label="t('爱好')" prop="hobbies">
               <el-input
                 v-model="profile.hobbies"
                 maxlength="500"
-                placeholder="例如：阅读、烹饪、旅行"
+                :placeholder="t('例如：阅读、烹饪、旅行')"
               />
             </el-form-item>
-            <el-form-item label="个人介绍" prop="bio">
+            <el-form-item :label="t('个人介绍')" prop="bio">
               <el-input
                 v-model="profile.bio"
                 type="textarea"
                 :rows="5"
                 maxlength="1000"
                 show-word-limit
-                placeholder="介绍一下自己"
+                :placeholder="t('介绍一下自己')"
               />
             </el-form-item>
             <div class="profile-actions">
               <el-button type="primary" native-type="submit" :loading="savingProfile">
-                保存个人信息
+                {{ t('保存个人信息') }}
               </el-button>
             </div>
           </el-form>
@@ -385,8 +387,8 @@ onBeforeUnmount(clearPreview);
         <template #header>
           <div class="account-card-header">
             <div>
-              <h2>修改密码</h2>
-              <p>新密码需为 8–128 位，并同时包含字母和数字</p>
+              <h2>{{ t('修改密码') }}</h2>
+              <p>{{ t('新密码需为 8–128 位，并同时包含字母和数字') }}</p>
             </div>
           </div>
         </template>
@@ -397,7 +399,7 @@ onBeforeUnmount(clearPreview);
           label-position="top"
           @submit.prevent="savePassword"
         >
-          <el-form-item label="当前密码" prop="current_password">
+          <el-form-item :label="t('当前密码')" prop="current_password">
             <el-input
               v-model="passwords.current_password"
               type="password"
@@ -406,7 +408,7 @@ onBeforeUnmount(clearPreview);
             />
           </el-form-item>
           <div class="form-grid">
-            <el-form-item label="新密码" prop="new_password">
+            <el-form-item :label="t('新密码')" prop="new_password">
               <el-input
                 v-model="passwords.new_password"
                 type="password"
@@ -414,7 +416,7 @@ onBeforeUnmount(clearPreview);
                 show-password
               />
             </el-form-item>
-            <el-form-item label="确认新密码" prop="confirm_password">
+            <el-form-item :label="t('确认新密码')" prop="confirm_password">
               <el-input
                 v-model="passwords.confirm_password"
                 type="password"
@@ -425,13 +427,13 @@ onBeforeUnmount(clearPreview);
           </div>
           <div class="profile-actions">
             <el-button type="primary" native-type="submit" :loading="savingPassword">
-              修改密码
+              {{ t('修改密码') }}
             </el-button>
           </div>
         </el-form>
       </el-card>
     </template>
-    <el-empty v-else description="暂无个人信息" />
+    <el-empty v-else :description="t('暂无个人信息')" />
   </main>
 </template>
 

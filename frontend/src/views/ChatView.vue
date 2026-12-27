@@ -1,4 +1,6 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import api from "../api/client";
@@ -25,10 +27,10 @@ async function uploadAudio(blob, name) {
   form.append("file", blob, name);
   try {
     const { data } = await api.post("/voice/recordings", form, { timeout: 150000 });
-    if (!data.text?.trim()) { ElMessage.warning("未识别到语音内容"); return; }
+    if (!data.text?.trim()) { ElMessage.warning(t('未识别到语音内容')); return; }
     await ask(data.text, data.id);
   } catch (error) {
-    ElMessage.error(error.response?.data?.detail || "语音转写失败");
+    ElMessage.error(error.response?.data?.detail || t('语音转写失败'));
   } finally { transcribing.value = false; }
 }
 
@@ -61,7 +63,7 @@ async function toggleRecording() {
       microphone?.getTracks().forEach(track => track.stop());
       recording.value = false;
       if (disposed || !chunks.length) return;
-      const type = current.mimeType.split(";")[0];
+      const type = current.mimeType.split(';')[0];
       const extension = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
       await uploadAudio(new Blob(chunks, { type }), `recording.${extension}`);
     };
@@ -69,7 +71,7 @@ async function toggleRecording() {
     recording.value = true;
   } catch {
     microphone?.getTracks().forEach(track => track.stop());
-    ElMessage.error("无法访问麦克风");
+    ElMessage.error(t('无法访问麦克风'));
   }
 }
 
@@ -86,7 +88,7 @@ async function scrollToEnd() {
 
 async function remove(id) {
   try {
-    await ElMessageBox.confirm("删除后会话将从列表隐藏，操作记录会保留。", "删除会话");
+    await ElMessageBox.confirm(t('删除后会话将从列表隐藏，操作记录会保留。'), t('删除会话'));
   } catch { return; }
   try {
     await api.delete(`/chat/sessions/${id}`);
@@ -96,25 +98,25 @@ async function remove(id) {
       messages.value = [];
       if (sessions.value.length) await selectSession(sessions.value[0].id);
     }
-    ElMessage.success("会话已删除");
-  } catch { ElMessage.error("删除会话失败"); }
+    ElMessage.success(t('会话已删除'));
+  } catch { ElMessage.error(t('删除会话失败')); }
 }
 
 async function rename(id) {
   const current = sessions.value.find(item => item.id === id);
   let title;
   try {
-    const result = await ElMessageBox.prompt("输入会话标题", "修改标题", {
+    const result = await ElMessageBox.prompt(t('输入会话标题'), t('修改标题'), {
       inputValue: current?.title || "", inputValidator: value =>
-        !!value?.trim() && value.trim().length <= 200 || "请输入 1 至 200 个字符",
+        !!value?.trim() && value.trim().length <= 200 || t('请输入 1 至 200 个字符'),
     });
     title = result.value.trim();
   } catch { return; }
   try {
     const { data } = await api.patch(`/chat/sessions/${id}`, { title });
     if (current) current.title = data.title;
-    ElMessage.success("标题已更新");
-  } catch { ElMessage.error("修改标题失败"); }
+    ElMessage.success(t('标题已更新'));
+  } catch { ElMessage.error(t('修改标题失败')); }
 }
 
 async function selectSession(id) {
@@ -122,21 +124,21 @@ async function selectSession(id) {
     const { data } = await api.get(`/chat/sessions/${id}/messages`);
     selected.value = id;
     messages.value = data;
-  } catch { ElMessage.error("读取会话失败"); }
+  } catch { ElMessage.error(t('读取会话失败')); }
 }
 async function load() {
   try {
-    sessions.value = (await api.get("/chat/sessions")).data;
+    sessions.value = (await api.get('/chat/sessions')).data;
     if (sessions.value.length) await selectSession(sessions.value[0].id);
-  } catch { ElMessage.error("加载会话失败"); }
+  } catch { ElMessage.error(t('加载会话失败')); }
 }
 async function create() {
   try {
-    const { data } = await api.post("/chat/sessions", { title: "新会话" });
+    const { data } = await api.post("/chat/sessions", { title: t('新会话') });
     sessions.value.unshift(data);
     selected.value = data.id;
     messages.value = [];
-  } catch { ElMessage.error("创建会话失败"); }
+  } catch { ElMessage.error(t('创建会话失败')); }
 }
 async function ask(input = question.value, voiceId = null) {
   const text = input.trim();
@@ -164,10 +166,10 @@ async function ask(input = question.value, voiceId = null) {
       if (event === "error") throw new Error(payload.message);
       scrollToEnd();
     });
-    if (!completed) throw new Error("回答连接已中断");
+    if (!completed) throw new Error(t('回答连接已中断'));
   } catch (error) {
     reply.failed = true;
-    ElMessage.error(error.message || "问答失败");
+    ElMessage.error(error.message || t('问答失败'));
   } finally {
     reply.streaming = false;
     busy.value = false;
@@ -180,8 +182,8 @@ onMounted(load);
 <template>
   <main class="chat-layout">
     <aside class="chat-sessions">
-      <el-button data-track="create" :disabled="busy || transcribing || recording" @click="create">＋ 新建会话</el-button>
-      <p v-if="!sessions.length">暂无会话</p>
+      <el-button data-track="create" :disabled="busy || transcribing || recording" @click="create">{{ t('＋ 新建会话') }}</el-button>
+      <p v-if="!sessions.length">{{ t('暂无会话') }}</p>
       <button v-for="item in sessions" :key="item.id" :disabled="busy || transcribing || recording"
               :class="{ active: selected === item.id }" @click="selectSession(item.id)">
         {{ item.title }}
@@ -189,23 +191,23 @@ onMounted(load);
     </aside>
     <section class="chat-main">
       <header class="chat-toolbar">
-        <strong>{{ sessions.find(item => item.id === selected)?.title || "知识库问答" }}</strong>
+        <strong>{{ sessions.find(item => item.id === selected)?.title || t('知识库问答') }}</strong>
         <div v-if="selected">
-          <el-button :disabled="busy || transcribing || recording" @click="rename(selected)">修改标题</el-button>
-          <el-button :disabled="busy || transcribing || recording" @click="remove(selected)">删除</el-button>
+          <el-button :disabled="busy || transcribing || recording" @click="rename(selected)">{{ t('修改标题') }}</el-button>
+          <el-button :disabled="busy || transcribing || recording" @click="remove(selected)">{{ t('删除') }}</el-button>
         </div>
       </header>
       <div ref="messageList" class="chat-messages" aria-live="polite">
         <div v-if="!messages.length" class="chat-welcome">
           <span class="welcome-icon"><UiIcon name="spark" :size="28" /></span>
-          <h2>有什么可以帮你？</h2>
-          <p>创建或选择会话，向知识库提问。</p>
+          <h2>{{ t('有什么可以帮你？') }}</h2>
+          <p>{{ t('创建或选择会话，向知识库提问。') }}</p>
         </div>
         <article v-for="(message, i) in messages" :key="i" class="message" :class="message.role">
-          <strong>{{ message.role === "user" ? "你" : "RAG Agent" }}</strong>
+          <strong>{{ message.role === "user" ? t('你') : "RAG Agent" }}</strong>
           <VoiceMessage v-if="message.voice_recording_id" :recording-id="message.voice_recording_id" :text="message.content" />
           <p v-else>{{ message.content }}<span v-if="message.streaming" class="stream-cursor">▍</span></p>
-          <small v-if="message.failed" class="reply-error">回答未完成，请重新提问。</small>
+          <small v-if="message.failed" class="reply-error">{{ t('回答未完成，请重新提问。') }}</small>
           <small v-for="(source, n) in message.sources || []" :key="n">
             [{{ n + 1 }}]
             <a v-if="source.source === 'web' && /^https?:\/\//i.test(source.url || '')"
@@ -215,16 +217,16 @@ onMounted(load);
         </article>
       </div>
       <div class="composer">
-        <el-input v-model="question" type="textarea" :rows="2" placeholder="向知识库提问" />
-        <el-checkbox v-model="webSearch">联网搜索</el-checkbox>
+        <el-input v-model="question" type="textarea" :rows="2" :placeholder="t('向知识库提问')" />
+        <el-checkbox v-model="webSearch">{{ t('联网搜索') }}</el-checkbox>
         <el-button :loading="transcribing" :disabled="busy || transcribing || !selected"
-                   @click="toggleRecording">{{ recording ? "停止录音" : "语音输入" }}</el-button>
+                   @click="toggleRecording">{{ recording ? t('停止录音') : t('语音输入') }}</el-button>
         <input ref="audioPicker" type="file" accept=".webm,.mp4,.m4a,.wav,.ogg,audio/*"
                hidden @change="selectAudio" />
         <el-button :disabled="busy || recording || transcribing || !selected"
-                   @click="audioPicker?.click()">上传音频</el-button>
+                   @click="audioPicker?.click()">{{ t('上传音频') }}</el-button>
         <el-button data-track="chat" type="primary" :loading="busy" :disabled="!selected || !question.trim() || recording || transcribing"
-                   @click="ask()">发送</el-button>
+                   @click="ask()">{{ t('发送') }}</el-button>
       </div>
     </section>
   </main>

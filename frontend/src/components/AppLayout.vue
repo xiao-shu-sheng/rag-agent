@@ -1,5 +1,8 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import PreviewImage from "./PreviewImage.vue";
+import LanguageSelect from "./LanguageSelect.vue";
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
@@ -77,11 +80,11 @@ onUnmounted(() => {
 async function logout() {
   leavePage();
   try { await auth.logout(); }
-  catch { ElMessage.warning("退出请求未完成，本地会话已清除"); }
+  catch { ElMessage.warning(t('退出请求未完成，本地会话已清除')); }
   finally { await router.replace("/login"); }
 }
 function trackClick(event) {
-  const button = event.target.closest("button, [data-track]");
+  const button = event.target.closest('button, [data-track]');
   if (!button) return;
   const action = button.dataset.track || "button_click";
   trackActivity(route.path, action);
@@ -96,7 +99,7 @@ watch(() => route.path, () => { mobileOpen.value = false; });
   <div class="workspace" @click.capture="trackClick">
     <header class="workspace-header">
       <div class="header-brand">
-        <button class="menu-toggle" aria-label="切换导航" :aria-expanded="mobileOpen"
+        <button class="menu-toggle" :aria-label="t('切换导航')" :aria-expanded="mobileOpen"
                 @click="mobileOpen = !mobileOpen"><UiIcon name="list" /></button>
         <router-link to="/account" class="brand">
           <span class="brand-mark"><UiIcon name="spark" :size="23" /></span>
@@ -104,34 +107,35 @@ watch(() => route.path, () => { mobileOpen.value = false; });
         </router-link>
       </div>
       <div class="header-user">
-        <PreviewImage v-if="avatarUrl" class="header-avatar" :src="avatarUrl" alt="账户头像" fit="cover" />
+        <LanguageSelect />
+        <PreviewImage v-if="avatarUrl" class="header-avatar" :src="avatarUrl" :alt="t('账户头像')" fit="cover" />
         <el-avatar v-else>{{ (auth.user?.nickname || auth.user?.email || "?").slice(0, 1) }}</el-avatar>
-        <span>{{ auth.user?.nickname || auth.user?.email }}</span>
-        <el-button class="logout-button" @click="logout">退出</el-button>
+        <span class="user-name">{{ auth.user?.nickname || auth.user?.email }}</span>
+        <el-button class="logout-button" @click="logout">{{ t('退出') }}</el-button>
       </div>
     </header>
     <aside class="workspace-sidebar" :class="{ 'mobile-open': mobileOpen }">
-      <nav aria-label="主导航">
-        <p class="nav-caption">工作空间</p>
-        <router-link to="/account"><UiIcon name="chart" />账户统计</router-link>
+      <nav :aria-label="t('主导航')">
+        <p class="nav-caption">{{ t('工作空间') }}</p>
+        <router-link to="/account"><UiIcon name="chart" />{{ t('账户统计') }}</router-link>
         <button class="nav-group" @click="knowledgeOpen = !knowledgeOpen" :aria-expanded="knowledgeOpen">
-          <UiIcon name="book" />知识库 <UiIcon class="chevron" :class="{ expanded: knowledgeOpen }" name="chevron" :size="14" />
+          <UiIcon name="book" />{{ t('知识库') }} <UiIcon class="chevron" :class="{ expanded: knowledgeOpen }" name="chevron" :size="14" />
         </button>
         <div v-if="knowledgeOpen" class="nav-children">
-          <router-link to="/documents/uploads"><UiIcon name="upload" :size="17" />上传文档</router-link>
-          <router-link to="/documents/defaults"><UiIcon name="file" :size="17" />默认文档</router-link>
-          <router-link to="/documents/history"><UiIcon name="clock" :size="17" />文档查阅</router-link>
-          <router-link to="/chat" exact-active-class="router-link-active"><UiIcon name="chat" :size="17" />知识库问答</router-link>
-          <router-link to="/chat/events"><UiIcon name="list" :size="17" />会话操作记录</router-link>
+          <router-link to="/documents/uploads"><UiIcon name="upload" :size="17" />{{ t('上传文档') }}</router-link>
+          <router-link to="/documents/defaults"><UiIcon name="file" :size="17" />{{ t('默认文档') }}</router-link>
+          <router-link to="/documents/history"><UiIcon name="clock" :size="17" />{{ t('文档查阅') }}</router-link>
+          <router-link to="/chat" exact-active-class="router-link-active"><UiIcon name="chat" :size="17" />{{ t('知识库问答') }}</router-link>
+          <router-link to="/chat/events"><UiIcon name="list" :size="17" />{{ t('会话操作记录') }}</router-link>
         </div>
-        <p class="nav-caption settings-caption">偏好</p>
+        <p class="nav-caption settings-caption">{{ t('偏好') }}</p>
         <button class="nav-group" @click="settingsOpen = !settingsOpen" :aria-expanded="settingsOpen">
-          <UiIcon name="settings" />设置 <UiIcon class="chevron" :class="{ expanded: settingsOpen }" name="chevron" :size="14" />
+          <UiIcon name="settings" />{{ t('设置') }} <UiIcon class="chevron" :class="{ expanded: settingsOpen }" name="chevron" :size="14" />
         </button>
         <div v-if="settingsOpen" class="nav-children">
-          <router-link to="/settings/profile"><UiIcon name="user" :size="17" />个人信息</router-link>
-          <router-link to="/settings/models"><UiIcon name="spark" :size="17" />模型设置</router-link>
-          <router-link to="/activity"><UiIcon name="chart" :size="17" />操作分析</router-link>
+          <router-link to="/settings/profile"><UiIcon name="user" :size="17" />{{ t('个人信息') }}</router-link>
+          <router-link to="/settings/models"><UiIcon name="spark" :size="17" />{{ t('模型设置') }}</router-link>
+          <router-link to="/activity"><UiIcon name="chart" :size="17" />{{ t('操作分析') }}</router-link>
         </div>
       </nav>
     </aside>
@@ -144,7 +148,7 @@ watch(() => route.path, () => { mobileOpen.value = false; });
 .workspace-header { position: fixed; inset: 0 0 auto; height: 68px; display: flex; align-items: center;
   justify-content: space-between; padding: 0 30px; background: rgb(255 255 255 / 88%);
   backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--line); z-index: 20; }
-.header-brand, .header-user { display: flex; align-items: center; gap: 12px; }
+.header-brand, .header-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .header-user { font-size: 14px; font-weight: 550; color: var(--ink); }
 .logout-button { border-radius: 20px; }
 .workspace-sidebar { position: fixed; top: 68px; bottom: 0; width: 232px; overflow: auto;
@@ -171,7 +175,11 @@ nav a.router-link-active { background: var(--brand-soft); color: var(--brand); f
   .workspace-sidebar { display: none; z-index: 19; width: 232px; box-shadow: var(--shadow); }
   .workspace-sidebar.mobile-open { display: block; }
   .workspace-content { margin-left: 0; padding: 90px 18px 28px; }
-  .header-user span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-user .user-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (max-width: 460px) { .header-user span { display: none; } }
+@media (max-width: 460px) {
+  .header-user .user-name { display: none; }
+  .header-brand, .header-user { gap: 6px; }
+  .header-brand :deep(.brand span:last-child) { display: none; }
+}
 </style>

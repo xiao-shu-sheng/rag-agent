@@ -1,4 +1,6 @@
 <script setup>
+import { t } from "../i18n.js";
+
 import { computed, onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 
@@ -29,14 +31,14 @@ const credential = computed(() => settings.value?.credentials?.[form.provider] |
 const credentialText = computed(() => {
   if (settings.value?.is_default && form.provider === "deepseek") {
     return settings.value.project_default_available
-      ? "使用项目默认 DeepSeek Key"
-      : "项目默认 DeepSeek Key 未配置";
+      ? t('使用项目默认 DeepSeek Key')
+      : t('项目默认 DeepSeek Key 未配置');
   }
-  if (credential.value.has_api_key) return `已保存用户 Key ${credential.value.key_hint}`;
+  if (credential.value.has_api_key) return `${t('已保存用户 Key')} ${credential.value.key_hint}`;
   if (form.provider === "deepseek" && settings.value?.project_default_available) {
-    return "使用项目默认 DeepSeek Key";
+    return t('使用项目默认 DeepSeek Key');
   }
-  return "未配置 API Key";
+  return t('未配置 API Key');
 });
 const credentialType = computed(() => {
   if (settings.value?.is_default && form.provider === "deepseek") {
@@ -47,10 +49,10 @@ const credentialType = computed(() => {
   return "warning";
 });
 const credentialTag = computed(() => {
-  if (settings.value?.is_default && form.provider === "deepseek") return "项目凭据";
-  if (credential.value.has_api_key) return "用户凭据";
-  if (form.provider === "deepseek" && settings.value?.project_default_available) return "项目凭据";
-  return "缺少凭据";
+  if (settings.value?.is_default && form.provider === "deepseek") return t('项目凭据');
+  if (credential.value.has_api_key) return t('用户凭据');
+  if (form.provider === "deepseek" && settings.value?.project_default_available) return t('项目凭据');
+  return t('缺少凭据');
 });
 const currentProvider = computed(() => {
   if (!settings.value) return "";
@@ -88,11 +90,11 @@ function changeProvider() {
 
 async function save() {
   if (!form.provider || !form.model) {
-    ElMessage.warning("请选择提供商和模型");
+    ElMessage.warning(t('请选择提供商和模型'));
     return;
   }
   if (form.provider !== "deepseek" && !credential.value.has_api_key && !form.apiKey.trim()) {
-    ElMessage.warning(`请输入 ${provider.value?.label || "当前提供商"} API Key`);
+    ElMessage.warning(`请输入 ${provider.value?.label || t('当前提供商')} API Key`);
     return;
   }
   saving.value = true;
@@ -102,7 +104,7 @@ async function save() {
       model: form.model,
       api_key: form.apiKey.trim() || null,
     }));
-    ElMessage.success("模型设置已保存，后续问答将使用所选模型");
+    ElMessage.success(t('模型设置已保存，后续问答将使用所选模型'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -120,7 +122,7 @@ async function clearCredential() {
     form.provider = selected.provider;
     form.model = selected.model;
     form.apiKey = "";
-    ElMessage.success("API Key 已清除");
+    ElMessage.success(t('API Key 已清除'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -133,7 +135,7 @@ async function restoreDefault() {
   try {
     await resetModelSettings();
     applySettings(await getModelSettings());
-    ElMessage.success("已恢复项目默认 DeepSeek，已保存的其他凭据仍会保留");
+    ElMessage.success(t('已恢复项目默认 DeepSeek，已保存的其他凭据仍会保留'));
   } catch (error) {
     ElMessage.error(getErrorMessage(error));
   } finally {
@@ -147,19 +149,19 @@ onMounted(loadSettings);
 <template>
   <main class="account-container model-settings-page">
     <section class="account-heading">
-      <p class="account-eyebrow">账户设置</p>
-      <h1>模型设置</h1>
-      <p>选择问答使用的模型，并管理保存在服务端的 API Key。</p>
+      <p class="account-eyebrow">{{ t('账户设置') }}</p>
+      <h1>{{ t('模型设置') }}</h1>
+      <p>{{ t('选择问答使用的模型，并管理保存在服务端的 API Key。') }}</p>
     </section>
 
     <el-skeleton v-if="loading" :rows="8" animated />
-    <el-empty v-else-if="loadFailed || !settings" description="模型设置暂不可用">
-      <el-button type="primary" @click="loadSettings()">重新加载</el-button>
+    <el-empty v-else-if="loadFailed || !settings" :description="t('模型设置暂不可用')">
+      <el-button type="primary" @click="loadSettings()">{{ t('重新加载') }}</el-button>
     </el-empty>
     <template v-else>
       <el-alert
-        :title="settings.is_default ? '当前使用项目默认 DeepSeek' : `当前使用 ${currentProvider} · ${settings.model}`"
-        description="没有用户模型偏好时自动回退到项目默认 DeepSeek。问答和操作分析报告都会使用这里保存的配置。"
+        :title="settings.is_default ? t('当前使用项目默认 DeepSeek') : `${t('当前使用')} ${currentProvider} · ${settings.model}`"
+        :description="t('没有用户模型偏好时自动回退到项目默认 DeepSeek。问答和操作分析报告都会使用这里保存的配置。')"
         :type="settings.is_default ? 'info' : 'success'"
         :closable="false"
         show-icon
@@ -169,17 +171,17 @@ onMounted(loadSettings);
         <template #header>
           <div class="model-card-header">
             <div>
-              <h2>问答模型</h2>
-              <p>设置仅对当前账号生效，不会影响其他用户</p>
+              <h2>{{ t('问答模型') }}</h2>
+              <p>{{ t('设置仅对当前账号生效，不会影响其他用户') }}</p>
             </div>
-            <el-tag v-if="settings.is_default" type="info">项目默认</el-tag>
-            <el-tag v-else type="success">用户配置</el-tag>
+            <el-tag v-if="settings.is_default" type="info">{{ t('项目默认') }}</el-tag>
+            <el-tag v-else type="success">{{ t('用户配置') }}</el-tag>
           </div>
         </template>
 
         <el-form label-position="top" :disabled="busy" @submit.prevent="save">
           <div class="form-grid">
-            <el-form-item label="提供商">
+            <el-form-item :label="t('提供商')">
               <el-select v-model="form.provider" @change="changeProvider">
                 <el-option
                   v-for="item in providers"
@@ -189,7 +191,7 @@ onMounted(loadSettings);
                 />
               </el-select>
             </el-form-item>
-            <el-form-item label="模型">
+            <el-form-item :label="t('模型')">
               <el-select v-model="form.model">
                 <el-option
                   v-for="item in models"
@@ -213,10 +215,10 @@ onMounted(loadSettings);
             type="password"
             show-password
             autocomplete="new-password"
-            :placeholder="credential.has_api_key ? '留空保留已保存 Key，输入新值则替换' : `请输入 ${provider?.label || ''} API Key`"
+            :placeholder="credential.has_api_key ? t('留空保留已保存 Key，输入新值则替换') : `${t('请输入')} ${provider?.label || ''} API Key`"
           />
           <div class="credential-footer">
-            <small>Key 经加密后保存，接口不会返回完整内容。DeepSeek 未填写用户 Key 时可使用项目默认凭据。</small>
+            <small>{{ t('Key 经加密后保存，接口不会返回完整内容。DeepSeek 未填写用户 Key 时可使用项目默认凭据。') }}</small>
             <el-button
               v-if="credential.has_api_key"
               type="danger"
@@ -224,40 +226,40 @@ onMounted(loadSettings);
               :loading="clearing"
               @click="clearCredential"
             >
-              清除 Key
+              {{ t('清除 Key') }}
             </el-button>
           </div>
 
           <el-alert
             v-if="credentialType === 'warning'"
             class="credential-warning"
-            title="当前选择缺少 API Key，保存后仍需完成配置才能调用模型"
+            :title="t('当前选择缺少 API Key，保存后仍需完成配置才能调用模型')"
             type="warning"
             :closable="false"
           />
 
           <div class="model-actions">
-            <el-button type="primary" native-type="submit" :loading="saving">保存模型设置</el-button>
+            <el-button type="primary" native-type="submit" :loading="saving">{{ t('保存模型设置') }}</el-button>
             <el-button :loading="resetting" :disabled="settings.is_default" @click="restoreDefault">
-              恢复默认 DeepSeek
+              {{ t('恢复默认 DeepSeek') }}
             </el-button>
           </div>
         </el-form>
       </el-card>
 
       <el-card class="model-card credential-card" shadow="never">
-        <h2>已保存凭据</h2>
-        <p>每个提供商独立保存一个 Key。恢复默认模型不会删除这些凭据。</p>
+        <h2>{{ t('已保存凭据') }}</h2>
+        <p>{{ t('每个提供商独立保存一个 Key。恢复默认模型不会删除这些凭据。') }}</p>
         <el-table :data="providerRows">
-          <el-table-column prop="label" label="提供商" min-width="140" />
-          <el-table-column label="凭据" min-width="180">
+          <el-table-column prop="label" :label="t('提供商')" min-width="140" />
+          <el-table-column :label="t('凭据')" min-width="180">
             <template #default="{ row }">
-              {{ row.credential?.has_api_key ? row.credential.key_hint : "未保存用户 Key" }}
+              {{ row.credential?.has_api_key ? row.credential.key_hint : t('未保存用户 Key') }}
             </template>
           </el-table-column>
-          <el-table-column label="状态" width="110" align="center">
+          <el-table-column :label="t('状态')" width="110" align="center">
             <template #default="{ row }">
-              <el-tag v-if="row.id === settings.provider" type="success">当前使用</el-tag>
+              <el-tag v-if="row.id === settings.provider" type="success">{{ t('当前使用') }}</el-tag>
               <span v-else>—</span>
             </template>
           </el-table-column>
