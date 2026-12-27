@@ -14,7 +14,7 @@ import DocumentsScreen from './src/DocumentsScreen';
 import { Activity, ModelSettings, Profile, SessionEvents, Statistics } from './src/AccountScreens';
 import { json, restore } from './src/api';
 import { cacheResponse } from './src/files';
-import { setTrackingPage } from './src/activity';
+import { setTrackingPage, trackEvent } from './src/activity';
 import { Button, Card, Loading, Page, colors, styles } from './src/ui';
 
 const tabs = [
@@ -59,10 +59,10 @@ function Main() {
     const page = subs[sub] || paths[tab];
     setTrackingPage(page, true);
     entered.current = Date.now();
-    json('/activity/events','POST',{page,action:'page_enter'}).catch(() => {});
+    trackEvent(page, 'page_enter');
     const finish = () => {
       const duration_ms = Math.min(300000, Math.max(0, Date.now() - entered.current));
-      json('/activity/events','POST',{page,action:'page_duration',duration_ms}).catch(() => {});
+      trackEvent(page, 'page_duration', { duration_ms });
       entered.current = Date.now();
     };
     const listener = AppState.addEventListener('change', state => {
@@ -72,7 +72,7 @@ function Main() {
     const timer = setInterval(finish, 300000);
     return () => {
       clearInterval(timer); listener.remove(); finish(); setTrackingPage('', false);
-      json('/activity/events','POST',{page,action:'page_leave'}).catch(() => {});
+      trackEvent(page, 'page_leave');
     };
   }, [signed, tracking, tab, sub]);
   function navigate(id:string, section = '') { router.replace(('/' + id + (section ? '/' + section : '')) as any); }

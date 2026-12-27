@@ -15,6 +15,7 @@ from app.services.documents import list_reads, list_uploads, record_read
 from app.services.ingestion import IndexingError, ingest_document, reindex_document
 from app.services.vector_store import create_vector_store
 from app.services.time_range import time_bounds
+from app.services.datetime_format import format_timestamp
 from app.services.document_parser import parse_document
 from pathlib import Path
 import logging
@@ -27,7 +28,7 @@ reads_router = APIRouter(prefix="/api/document-reads", tags=["document-reads"])
 
 def document_info(document: Document) -> dict[str, str | int]:
     return {"id": str(document.id), "name": document.name, "source": document.source,
-            "created_at": document.created_at.isoformat(), "index_status": document.index_status,
+            "created_at": format_timestamp(document.created_at), "index_status": document.index_status,
             "chunk_count": document.chunk_count}
 
 
@@ -63,7 +64,7 @@ def history(keyword: str = Query("", max_length=200), start: datetime | None = N
         query = query.where(Document.name.icontains(keyword.strip(), autoescape=True))
     rows = db.execute(query.order_by(DocumentRead.read_at.desc(), DocumentRead.id))
     return [{"document_id": str(item.document_id), "name": name,
-             "deleted": deleted_at is not None, "read_at": item.read_at.isoformat()}
+             "deleted": deleted_at is not None, "read_at": format_timestamp(item.read_at)}
             for item, name, deleted_at in rows]
 
 

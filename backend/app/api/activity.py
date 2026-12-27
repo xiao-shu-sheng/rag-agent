@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from collections import Counter
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -15,6 +15,7 @@ from app.services.llm import create_chat_model
 from app.services.model_settings import ModelConfigurationError, resolve_model
 from app.services.usage import save_usage
 from app.services.time_range import time_bounds
+from app.services.datetime_format import format_timestamp
 
 router = APIRouter(prefix="/api/activity", tags=["activity"])
 
@@ -26,6 +27,8 @@ class EventInput(BaseModel):
     browser_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     os: str | None = Field(default=None, pattern=r"^(Windows|macOS|Linux|Android|iOS|Unknown)$")
     device: str | None = Field(default=None, pattern=r"^(desktop|mobile|tablet|Unknown)$")
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class Period(BaseModel):
@@ -44,6 +47,18 @@ class ModelStatistics(BaseModel):
     input_tokens: int
     output_tokens: int
     total_tokens: int
+
+
+def _client_ip(request: Request) -> str | None:
+    forwarded = request.headers.get("x-forwarded-for")
+    ip = forwarded.split(",")[0].strip() if forwarded else request.headers.get("x-real-ip")
+    if not ip:
+        ip = request.client.host if request.client else None
+    if not ip:
+        return None
+    if ip.startswith("::ffff:"):
+        ip = ip[7:]
+    return ip or None
 
 
 class StatisticsResponse(BaseModel):
@@ -65,11 +80,14 @@ def period_events(db: Session, user_id, period: Period) -> list[ActivityEvent]:
 
 
 @router.post("/events", status_code=201)
-def record(body: EventInput, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def record(body: EventInput, request: Request, user: User = Depends(get_current_user),
+           db: Session = Depends(get_db)):
     db.add(ActivityEvent(user_id=user.id, page=body.page, action=body.action,
                          browser_fingerprint=body.browser_fingerprint,
                          os=body.os, device=body.device,
-                         duration_ms=body.duration_ms if body.action == "page_duration" else None))
+                         duration_ms=body.duration_ms if body.action == "page_duration" else None,
+                         client_ip=_client_ip(request),
+                         latitude=body.latitude, longitude=body.longitude))
     db.commit()
     return {"recorded": True}
 
@@ -145,5 +163,5 @@ def report(body: Period, user: User = Depends(get_current_user), db: Session = D
         raise HTTPException(exc.status_code, exc.detail) from exc
     except Exception as exc:
         raise HTTPException(503, "报告模型服务暂不可用") from exc
-    text = f"操作习惯分析报告\n时间：{body.start.isoformat()} 至 {body.end.isoformat()}\n总操作：{len(events)}\n\n{result.content}"
+    text = f"操作习惯分析报告\n时间：{format_timestamp(body.start)} 至 {format_timestamp(body.end)}\n总操作：{len(events)}\n\n{result.content}"
     return PlainTextResponse(text, headers={"Content-Disposition": 'attachment; filename="activity-report.txt"'})

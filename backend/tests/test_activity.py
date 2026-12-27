@@ -137,3 +137,28 @@ class ActivityTests(unittest.TestCase):
                 self.assertIn({"page": "/old", "duration_ms": 500}, all_time["pages"])
                 self.assertEqual(all_time["input_tokens"], 10)
         engine.dispose()
+
+    def test_record_stores_client_ip_and_location(self) -> None:
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
+                               poolclass=StaticPool)
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            user = User(id=uuid4(), username="reader", email="reader@example.com",
+                        phone="13800000000", password_hash="test")
+            db.add(user)
+            db.commit()
+            app = FastAPI()
+            app.include_router(router)
+            app.dependency_overrides[get_db] = lambda: db
+            app.dependency_overrides[get_current_user] = lambda: user
+            with TestClient(app) as client:
+                resp = client.post("/api/activity/events", json={
+                    "page": "/chat", "action": "page_view",
+                    "latitude": 39.9042, "longitude": 116.4074,
+                }, headers={"x-forwarded-for": "203.0.113.5, 10.0.0.1"})
+                self.assertEqual(resp.status_code, 201)
+                event = db.query(ActivityEvent).filter_by(action="page_view").one()
+                self.assertEqual(event.client_ip, "203.0.113.5")
+                self.assertEqual(float(event.latitude), 39.9042)
+                self.assertEqual(float(event.longitude), 116.4074)
+        engine.dispose()

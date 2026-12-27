@@ -22,6 +22,7 @@ from app.services.vector_store import create_vector_store
 from app.services.usage import save_usage
 from app.services.web_search import WebSearchError, search_web
 from app.services.time_range import time_bounds
+from app.services.datetime_format import format_timestamp
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -41,7 +42,7 @@ class SessionTitle(BaseModel):
 
 
 def session_info(session: ChatSession):
-    return {"id": str(session.id), "title": session.title, "created_at": session.created_at}
+    return {"id": str(session.id), "title": session.title, "created_at": format_timestamp(session.created_at)}
 
 
 def find_session(db: Session, user_id: UUID, session_id: UUID) -> ChatSession:
@@ -78,7 +79,7 @@ def events(keyword: str = Query("", max_length=200), action: str = Query("", max
            user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     start, end = time_bounds(start, end)
     return [{"session_id": str(item.session_id), "title": item.title, "action": item.action,
-             "created_at": item.created_at} for item in list_events(db, user.id, keyword, action, start, end)]
+             "created_at": format_timestamp(item.created_at)} for item in list_events(db, user.id, keyword, action, start, end)]
 
 
 @router.delete("/sessions/{session_id}", status_code=204)
@@ -101,7 +102,7 @@ def update_title(session_id: UUID, body: SessionTitle, user: User = Depends(get_
 def messages(session_id: UUID, user: User = Depends(get_current_user),
              db: Session = Depends(get_db)):
     find_session(db, user.id, session_id)
-    return [{"role": m.role, "content": m.content, "created_at": m.created_at,
+    return [{"role": m.role, "content": m.content, "created_at": format_timestamp(m.created_at),
              "sources": m.sources or [], "voice_recording_id": m.voice_recording_id}
             for m in list_messages(db, user.id, session_id)]
 
